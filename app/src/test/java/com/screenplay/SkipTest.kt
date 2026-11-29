@@ -7,11 +7,11 @@ package com.screenplay
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class RewindTest {
+class SkipTest {
     private val book = List(5) { Segment(it * 10_000L, (it + 1) * 10_000L, "p$it") }
 
     @Test fun theStepIsFifteenSeconds() {
-        assertEquals(15_000L, REWIND_MS)
+        assertEquals(15_000L, SKIP_MS)
     }
 
     @Test fun landsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsEarlier() {
@@ -31,5 +31,22 @@ class RewindTest {
 
     @Test fun aBookWithoutAParagraphStaysAtZero() {
         assertEquals(0L, rewoundTo(emptyList(), 60_000))
+        assertEquals(60_000L, forwardedTo(emptyList(), 60_000))
+    }
+
+    @Test fun forwardLandsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsLater() {
+        assertEquals(30_000L, forwardedTo(book, 15_000)) // 30 s is the start of its paragraph
+        assertEquals(30_000L, forwardedTo(book, 19_000)) // 34 s is inside the paragraph that starts at 30 s
+    }
+
+    @Test fun forwardLeavesALongParagraphEvenWhenFifteenSecondsStaysInsideIt() {
+        val long = listOf(Segment(0, 60_000, "long"), Segment(60_000, 70_000, "next"))
+        assertEquals(60_000L, forwardedTo(long, 10_000))
+        assertEquals(60_000L, forwardedTo(long, 0))
+    }
+
+    @Test fun forwardInTheLastParagraphStaysWhereItIs() {
+        assertEquals(41_000L, forwardedTo(book, 41_000))
+        assertEquals(40_000L, forwardedTo(book, 40_000))
     }
 }

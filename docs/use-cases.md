@@ -1303,18 +1303,21 @@ Goal: not set my speed again for each book.
 Tests:
 - `BookUiTest.playbackSpeedCyclesAndIsRemembered`
 
-### UC-16 Go back 15 seconds
+### UC-16 Go back or forward 15 seconds
 
-Goal: replay a missed line, from where a paragraph starts.
+Goal: replay a missed line or move on, landing where a paragraph starts.
 
-- The book screen, the notification and the media session offer a back button. It moves the position 15 seconds back, then to the start of the paragraph that holds that moment.
-- A headset's previous, next, rewind and fast-forward keys do the same, as there are no tracks to skip between.
-- From the start of a paragraph it goes to an earlier paragraph.
+- The book screen, the notification and the media session offer a back and a forward button.
+- Back moves the position 15 seconds back, then to the start of the paragraph that holds that moment. From the start of a paragraph it goes to an earlier paragraph.
+- Forward moves 15 seconds ahead, then to the start of the paragraph that holds that moment, and never to less than the next paragraph.
+- A headset's previous and rewind keys go back; its next and fast-forward keys go forward, as there are no tracks to skip between.
 
 Tests:
-- `RewindTest.theStepIsFifteenSeconds`
-- `RewindTest.landsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsEarlier`
-- `RewindTest.fromTheStartOfAParagraphItGoesToAnEarlierOne`
+- `SkipTest.theStepIsFifteenSeconds`
+- `SkipTest.landsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsEarlier`
+- `SkipTest.fromTheStartOfAParagraphItGoesToAnEarlierOne`
+- `SkipTest.forwardLandsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsLater`
+- `SkipTest.forwardLeavesALongParagraphEvenWhenFifteenSecondsStaysInsideIt`
 - `MediaNotificationTest.theNotificationShowsTheBookAndItsButtonsAndSeekAndHeadsetKeysDriveThePlayer`
 
 #### UC-16a Back near the start stays at zero
@@ -1324,16 +1327,25 @@ Goal: not get a negative position.
 - Going back within 15 seconds of the start goes to 0.
 
 Tests:
-- `RewindTest.stopsAtTheStartOfTheAudio`
+- `SkipTest.stopsAtTheStartOfTheAudio`
 
-#### UC-16b Back in a book with no paragraphs stays at zero
+#### UC-16b Back and forward in a book with no paragraphs stay put
 
 Goal: not crash on an empty book.
 
-- A book with no paragraphs goes to 0.
+- Back in a book with no paragraphs goes to 0. Forward leaves the position where it is.
 
 Tests:
-- `RewindTest.aBookWithoutAParagraphStaysAtZero`
+- `SkipTest.aBookWithoutAParagraphStaysAtZero`
+
+#### UC-16c Forward in the last paragraph stays put
+
+Goal: not end the book by accident.
+
+- Forward in the last paragraph leaves the position where it is.
+
+Tests:
+- `SkipTest.forwardInTheLastParagraphStaysWhereItIs`
 
 ### UC-17 Fall asleep to the book
 

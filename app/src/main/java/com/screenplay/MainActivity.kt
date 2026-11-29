@@ -835,9 +835,12 @@ fun Reader(id: String, onBack: () -> Unit) {
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.testTag("controls"), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     Button(onClick = player::toggle, enabled = playable, shape = ControlShape, modifier = Modifier.testTag("play")) { Text(if (player.playing) "Pause" else "Play") }
-                    // Back 15 s, to the start of a paragraph: the same action as the notification's and a headset's.
+                    // Back 15 s to a paragraph start, and forward 15 s to one (at least the next): the same actions as the notification's and a headset's.
                     OutlinedButton(onClick = { MediaControl.rewind(ctx, player, id) }, enabled = playable, shape = ControlShape, modifier = Modifier.testTag("rewind")) {
                         Icon(painterResource(R.drawable.ic_replay_15), contentDescription = "Back 15 seconds")
+                    }
+                    OutlinedButton(onClick = { MediaControl.forward(ctx, player, id) }, enabled = playable, shape = ControlShape, modifier = Modifier.testTag("forward")) {
+                        Icon(painterResource(R.drawable.ic_forward_15), contentDescription = "Forward 15 seconds")
                     }
                     OutlinedButton(onClick = player::cycleSpeed, shape = ControlShape, modifier = Modifier.testTag("speed")) { Text("${player.speed}×") }
                     // Opens the Notes panel; while the panel is open the button is its close.
