@@ -24,9 +24,4 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install gitleaks
-        run: ./scripts/install-gitleaks.sh "$RUNNER_TEMP/bin"
-
-      - name: Scan the history
-        run: |
-          "$RUNNER_TEMP/bin/gitleaks" git --redact --no-banner
+      - uses: AlexHeavens/ci-actions/gitleaks@df44ddb65d3668c1052de9cdd1a305982dceb36c # main
