@@ -7,14 +7,6 @@ updates:
       interval: weekly
     assignees:
       - AlexHeavens
-  # Dockerfiles in pins/ only record a release tag (for example gitleaks).
-  - package-ecosystem: docker
-    directories:
-      - /pins/*
-    schedule:
-      interval: weekly
-    assignees:
-      - AlexHeavens
   # The linters CI runs (pins/lint/requirements.txt).
   - package-ecosystem: pip
     directory: /pins/lint

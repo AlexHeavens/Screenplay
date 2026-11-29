@@ -18,7 +18,7 @@ Not built: background playback with lock-screen controls, restoring from a backu
 - `tools/ocr-bench/`: a benchmark for the OCR step.
 - `schemas/` and `golden/`: the data formats' schemas and their golden files ([docs/data-specs.md](docs/data-specs.md)).
 - `docs/`: use cases, data specs, Gutenberg rules and measurements.
-- `pins/`: version pins for gitleaks and the linters; Dependabot proposes bumps.
+- `pins/`: version pins for the linters; Dependabot proposes bumps.
 - `.github/workflows/`: CI, secret scan, lint, catalogue publishing and golden-file generation.
 
 ## Setup
