@@ -50,7 +50,7 @@ class MediaNotificationTest {
         File(ctx.filesDir, "books").deleteRecursively()
         Library.refresh(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
-        // Slow words make the book longer than one 10 s skip, so the skips can be told from the clamps.
+        // Slow words make the book longer than one 15 s rewind, so the rewinds can be told from the clamp at the start.
         Engines.synthesizer = { FakeSynthesizer(msPerWord = 2500) }
     }
 
@@ -87,13 +87,13 @@ class MediaNotificationTest {
         compose.waitUntil(60_000) { compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "sentence-0")).fetchSemanticsNodes().isNotEmpty() }
         playLabel().assertTextEquals("Play")
 
-        // Playing shows the notification with the book's title and back, pause and forward buttons, all in the compact view.
+        // Playing shows the notification with the book's title and back and pause buttons, both in the compact view.
         playLabel().performClick()
         playLabel().assertTextEquals("Pause")
         var n = waitForNotification("notification") { buttonTitle(it) == "Pause" }
         assertEquals(Fixtures.TITLE, n.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals(listOf("Back 10 seconds", "Pause", "Forward 10 seconds"), n.actions.map { it.title.toString() })
-        assertEquals(listOf(0, 1, 2), n.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)!!.toList())
+        assertEquals(listOf("Back 15 seconds", "Pause"), n.actions.map { it.title.toString() })
+        assertEquals(listOf(0, 1), n.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS)!!.toList())
 
         // Its pause and play buttons act on the player.
         n.actions[1].actionIntent.send()
@@ -113,33 +113,36 @@ class MediaNotificationTest {
         session.transportControls.seekTo(6000)
         compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("clock").assertTextEquals("0:06 / ${clockOf(session)}") }.isSuccess }
 
-        // Skipping moves the position by 10 s and stops at both ends; the buttons and the session's transport controls both do it.
+        // Back goes 15 s to the start of a paragraph; the notification's button, the session's actions, a headset's previous and next keys and the in-app button all do it.
         val state = session.playbackState!!
-        assertTrue("rewind and fast-forward are offered", state.actions and (PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD) == (PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD))
-        assertEquals(listOf(PlaybackService.BACK, PlaybackService.FORWARD), state.customActions.map { it.action })
+        val keys = PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT
+        assertTrue("rewind, fast-forward, previous and next are offered", state.actions and keys == keys)
+        assertEquals(listOf(PlaybackService.REWIND), state.customActions.map { it.action })
         val player = MediaControl.current!!.player
-        val end = player.duration
-        assertEquals("the skip step", 10_000L, SKIP_MS)
-        assertTrue("the fixture is longer than one skip", end > 10_000L)
+        val starts = Library.segmentStarts(ctx, Library.books.value.first().id)
+        assertEquals("the rewind step", 15_000L, REWIND_MS)
+        assertTrue("the fixture has paragraphs more than a step apart", starts.last() > REWIND_MS)
+        fun startBefore(at: Long) = starts.last { it <= maxOf(at - REWIND_MS, 0L) }
+        fun expectRewind(from: Long, what: String, act: () -> Unit) {
+            session.transportControls.seekTo(from)
+            compose.waitUntil(10_000) { player.position == from }
+            act()
+            compose.waitUntil(10_000) { player.position == startBefore(from) }
+            assertTrue("$what moved back", startBefore(from) < from)
+        }
+        val from = starts.last() + 1000
+        n = waitForNotification("rewind button") { it.actions.size == 2 }
+        expectRewind(from, "the notification button") { n.actions[0].actionIntent.send() }
+        expectRewind(from, "the custom action") { session.transportControls.sendCustomAction(PlaybackService.REWIND, null) }
+        expectRewind(from, "rewind") { session.transportControls.rewind() }
+        expectRewind(from, "fast-forward") { session.transportControls.fastForward() }
+        expectRewind(from, "previous") { session.transportControls.skipToPrevious() }
+        expectRewind(from, "next") { session.transportControls.skipToNext() }
+        expectRewind(from, "the in-app button") { compose.onNodeWithTag("rewind").performClick() }
+        session.transportControls.seekTo(500)
+        compose.waitUntil(10_000) { player.position == 500L }
         session.transportControls.rewind()
         compose.waitUntil(10_000) { player.position == 0L }
-        session.transportControls.fastForward()
-        compose.waitUntil(10_000) { player.position == minOf(10_000L, end) }
-        session.transportControls.seekTo(end - 3000)
-        compose.waitUntil(10_000) { player.position == end - 3000 }
-        session.transportControls.fastForward()
-        compose.waitUntil(10_000) { player.position == end }
-        session.transportControls.seekTo(10_000L + 2000)
-        compose.waitUntil(10_000) { player.position == 10_000L + 2000 }
-        n = waitForNotification("skip buttons") { it.actions.size == 3 }
-        n.actions[0].actionIntent.send()
-        compose.waitUntil(10_000) { player.position == 2000L }
-        n.actions[2].actionIntent.send()
-        compose.waitUntil(10_000) { player.position == 2000L + 10_000L }
-        session.transportControls.sendCustomAction(PlaybackService.BACK, null)
-        compose.waitUntil(10_000) { player.position == 2000L }
-        session.transportControls.sendCustomAction(PlaybackService.FORWARD, null)
-        compose.waitUntil(10_000) { player.position == 2000L + 10_000L }
         session.transportControls.seekTo(6000)
         compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("clock").assertTextEquals("0:06 / ${clockOf(session)}") }.isSuccess }
 

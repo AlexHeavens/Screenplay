@@ -75,8 +75,17 @@ object MediaControl {
         return true
     }
 
-    /** Moves the spoken position by [deltaMs], clamped to the audio there is; the transcript and progress bar follow the player. */
-    fun skip(player: Playback, deltaMs: Long) = player.seek(skippedTo(player.position, deltaMs, player.duration))
+    /**
+     * Goes back [REWIND_MS], to the start of the paragraph that holds that moment (see [rewoundTo]); the transcript and progress bar follow the player.
+     * The paragraph starts are read off the main thread, as a long book's transcript is large; the seek is made back on it.
+     */
+    fun rewind(ctx: Context, player: Playback, id: String) {
+        val from = player.position
+        saveScope.launch {
+            val to = rewoundTo(Library.segments(ctx.applicationContext, id), from)
+            Handler(Looper.getMainLooper()).post { player.seek(to) }
+        }
+    }
 
     /** The book screen is gone: a player that is speaking carries on, one that is not is released. */
     fun leave(player: Playback) {
@@ -142,14 +151,8 @@ object MediaControl {
     }
 }
 
-/** How far the notification's back and forward buttons skip. */
-const val SKIP_MS = 10_000L
-
-/** Where a skip of [deltaMs] from [position] lands in audio of [duration] ms: never before the start or past the end. */
-fun skippedTo(position: Long, deltaMs: Long, duration: Long): Long = (position + deltaMs).coerceIn(0L, maxOf(duration, 0L))
-
 /**
- * Keeps playback alive with the screen off or the app in the background and shows it as a media notification (title, author, back 10 s, play/pause, forward 10 s, seek bar)
+ * Keeps playback alive with the screen off or the app in the background and shows it as a media notification (title, author, back 15 s, play/pause, seek bar)
  * backed by a platform [MediaSession], so the lock screen, headsets and Bluetooth controls drive the same [Playback].
  * The duration is what has been spoken so far, so it grows while a book is still being imported.
  */
@@ -184,18 +187,18 @@ class PlaybackService : Service() {
                 override fun onPlay() { MediaControl.current?.player?.let { if (!it.playing) it.toggle() } }
                 override fun onPause() { MediaControl.current?.player?.let { if (it.playing) it.toggle() } }
                 override fun onSeekTo(pos: Long) { MediaControl.current?.player?.seek(pos) }
-                override fun onRewind() { MediaControl.current?.player?.let { MediaControl.skip(it, -SKIP_MS) } }
-                override fun onFastForward() { MediaControl.current?.player?.let { MediaControl.skip(it, SKIP_MS) } }
-                override fun onCustomAction(action: String, extras: Bundle?) {
-                    when (action) {
-                        BACK -> onRewind()
-                        FORWARD -> onFastForward()
-                    }
-                }
+                // A headset has no back-and-forward-by-seconds keys, only previous and next (or rewind and fast-forward); all of them go back, as the book has no tracks to skip between.
+                override fun onRewind() = rewind()
+                override fun onFastForward() = rewind()
+                override fun onSkipToPrevious() = rewind()
+                override fun onSkipToNext() = rewind()
+                override fun onCustomAction(action: String, extras: Bundle?) { if (action == REWIND) rewind() }
             })
             isActive = true
         }
     }
+
+    private fun rewind() { MediaControl.current?.let { MediaControl.rewind(this, it.player, it.id) } }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val now = MediaControl.current
@@ -203,8 +206,7 @@ class PlaybackService : Service() {
         when (intent?.action) {
             PLAY -> if (player != null && !player.playing) player.toggle()
             PAUSE -> if (player != null && player.playing) player.toggle()
-            BACK -> if (player != null) MediaControl.skip(player, -SKIP_MS)
-            FORWARD -> if (player != null) MediaControl.skip(player, SKIP_MS)
+            REWIND -> rewind()
         }
         // A foreground service must call startForeground soon after it is started, even when it is about to stop.
         publish(now, force = true)
@@ -238,9 +240,11 @@ class PlaybackService : Service() {
             session.setPlaybackState(
                 PlaybackState.Builder()
                     // Newer system UIs (Samsung's, Android 13+) draw the media controls from this state, not from the notification's actions.
-                    .addCustomAction(PlaybackState.CustomAction.Builder(BACK, "Back 10 seconds", R.drawable.ic_replay_10).build())
-                    .addCustomAction(PlaybackState.CustomAction.Builder(FORWARD, "Forward 10 seconds", R.drawable.ic_forward_10).build())
-                    .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD)
+                    .addCustomAction(PlaybackState.CustomAction.Builder(REWIND, "Back 15 seconds", R.drawable.ic_replay_15).build())
+                    .setActions(
+                        PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or
+                            PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT,
+                    )
                     .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, position, speed, clock)
                     .build(),
             )
@@ -265,10 +269,9 @@ class PlaybackService : Service() {
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
-            .addAction(button(R.drawable.ic_replay_10, "Back 10 seconds", BACK, 1))
+            .addAction(button(R.drawable.ic_replay_15, "Back 15 seconds", REWIND, 1))
             .addAction(button(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, if (playing) "Pause" else "Play", action, 0))
-            .addAction(button(R.drawable.ic_forward_10, "Forward 10 seconds", FORWARD, 2))
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1))
             .build()
     }
 
@@ -285,7 +288,6 @@ class PlaybackService : Service() {
         const val ID = 2
         const val PLAY = "com.screenplay.PLAY"
         const val PAUSE = "com.screenplay.PAUSE"
-        const val BACK = "com.screenplay.BACK"
-        const val FORWARD = "com.screenplay.FORWARD"
+        const val REWIND = "com.screenplay.REWIND"
     }
 }

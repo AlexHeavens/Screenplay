@@ -1303,45 +1303,37 @@ Goal: not set my speed again for each book.
 Tests:
 - `BookUiTest.playbackSpeedCyclesAndIsRemembered`
 
-### UC-16 Skip back and forward 10 seconds
+### UC-16 Go back 15 seconds
 
-Goal: replay a missed line or skip ahead.
+Goal: replay a missed line, from where a paragraph starts.
 
-- The notification and the media session offer back and forward buttons that move the position by 10 seconds.
-- The position stops at the start and at the end of the audio.
+- The book screen, the notification and the media session offer a back button. It moves the position 15 seconds back, then to the start of the paragraph that holds that moment.
+- A headset's previous, next, rewind and fast-forward keys do the same, as there are no tracks to skip between.
+- From the start of a paragraph it goes to an earlier paragraph.
 
 Tests:
-- `SkipTest.theStepIsTenSeconds`
-- `SkipTest.skipsByTheStepInEitherDirection`
-- `SkipTest.stopsAtTheStartAndAtTheEndOfTheAudio`
+- `RewindTest.theStepIsFifteenSeconds`
+- `RewindTest.landsOnTheStartOfTheParagraphHoldingTheMomentFifteenSecondsEarlier`
+- `RewindTest.fromTheStartOfAParagraphItGoesToAnEarlierOne`
 - `MediaNotificationTest.theNotificationShowsTheBookAndItsButtonsAndSeekAndHeadsetKeysDriveThePlayer`
 
-#### UC-16a Skip back near the start stays at zero
+#### UC-16a Back near the start stays at zero
 
 Goal: not get a negative position.
 
-- Skipping back within 10 seconds of the start goes to 0.
+- Going back within 15 seconds of the start goes to 0.
 
 Tests:
-- `SkipTest.stopsAtTheStartAndAtTheEndOfTheAudio`
+- `RewindTest.stopsAtTheStartOfTheAudio`
 
-#### UC-16b Skip forward near the end stays at the end
-
-Goal: not skip past the end of the book.
-
-- Skipping forward within 10 seconds of the end goes to the end of the audio.
-
-Tests:
-- `SkipTest.stopsAtTheStartAndAtTheEndOfTheAudio`
-
-#### UC-16c Skip in a book with no audio stays at zero
+#### UC-16b Back in a book with no paragraphs stays at zero
 
 Goal: not crash on an empty book.
 
-- A book with no audio has a length of 0, and a skip leaves the position at 0.
+- A book with no paragraphs goes to 0.
 
 Tests:
-- `SkipTest.anEmptyBookStaysAtZero`
+- `RewindTest.aBookWithoutAParagraphStaysAtZero`
 
 ### UC-17 Fall asleep to the book
 
