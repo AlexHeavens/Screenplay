@@ -75,14 +75,17 @@ object MediaControl {
         return true
     }
 
-    /**
-     * Goes back [REWIND_MS], to the start of the paragraph that holds that moment (see [rewoundTo]); the transcript and progress bar follow the player.
-     * The paragraph starts are read off the main thread, as a long book's transcript is large; the seek is made back on it.
-     */
-    fun rewind(ctx: Context, player: Playback, id: String) {
+    /** Goes back [SKIP_MS], to the start of a paragraph (see [rewoundTo]); the transcript and progress bar follow the player. */
+    fun rewind(ctx: Context, player: Playback, id: String) = moveTo(ctx, player, id, ::rewoundTo)
+
+    /** Goes forward [SKIP_MS], to the start of a paragraph and at least to the next one (see [forwardedTo]). */
+    fun forward(ctx: Context, player: Playback, id: String) = moveTo(ctx, player, id, ::forwardedTo)
+
+    /** The paragraph starts are read off the main thread, as a long book's transcript is large; the seek is made back on it. */
+    private fun moveTo(ctx: Context, player: Playback, id: String, target: (List<Segment>, Long) -> Long) {
         val from = player.position
         saveScope.launch {
-            val to = rewoundTo(Library.segments(ctx.applicationContext, id), from)
+            val to = target(Library.segments(ctx.applicationContext, id), from)
             Handler(Looper.getMainLooper()).post { player.seek(to) }
         }
     }
@@ -152,7 +155,7 @@ object MediaControl {
 }
 
 /**
- * Keeps playback alive with the screen off or the app in the background and shows it as a media notification (title, author, back 15 s, play/pause, seek bar)
+ * Keeps playback alive with the screen off or the app in the background and shows it as a media notification (title, author, back 15 s, play/pause, forward 15 s, seek bar)
  * backed by a platform [MediaSession], so the lock screen, headsets and Bluetooth controls drive the same [Playback].
  * The duration is what has been spoken so far, so it grows while a book is still being imported.
  */
@@ -187,18 +190,25 @@ class PlaybackService : Service() {
                 override fun onPlay() { MediaControl.current?.player?.let { if (!it.playing) it.toggle() } }
                 override fun onPause() { MediaControl.current?.player?.let { if (it.playing) it.toggle() } }
                 override fun onSeekTo(pos: Long) { MediaControl.current?.player?.seek(pos) }
-                // A headset has no back-and-forward-by-seconds keys, only previous and next (or rewind and fast-forward); all of them go back, as the book has no tracks to skip between.
+                // A headset has only previous and next (or rewind and fast-forward) keys; the book has no tracks, so they move by paragraph instead.
                 override fun onRewind() = rewind()
-                override fun onFastForward() = rewind()
                 override fun onSkipToPrevious() = rewind()
-                override fun onSkipToNext() = rewind()
-                override fun onCustomAction(action: String, extras: Bundle?) { if (action == REWIND) rewind() }
+                override fun onFastForward() = forward()
+                override fun onSkipToNext() = forward()
+                override fun onCustomAction(action: String, extras: Bundle?) {
+                    when (action) {
+                        REWIND -> rewind()
+            FORWARD -> forward()
+                        FORWARD -> forward()
+                    }
+                }
             })
             isActive = true
         }
     }
 
     private fun rewind() { MediaControl.current?.let { MediaControl.rewind(this, it.player, it.id) } }
+    private fun forward() { MediaControl.current?.let { MediaControl.forward(this, it.player, it.id) } }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val now = MediaControl.current
@@ -207,6 +217,7 @@ class PlaybackService : Service() {
             PLAY -> if (player != null && !player.playing) player.toggle()
             PAUSE -> if (player != null && player.playing) player.toggle()
             REWIND -> rewind()
+            FORWARD -> forward()
         }
         // A foreground service must call startForeground soon after it is started, even when it is about to stop.
         publish(now, force = true)
@@ -241,6 +252,7 @@ class PlaybackService : Service() {
                 PlaybackState.Builder()
                     // Newer system UIs (Samsung's, Android 13+) draw the media controls from this state, not from the notification's actions.
                     .addCustomAction(PlaybackState.CustomAction.Builder(REWIND, "Back 15 seconds", R.drawable.ic_replay_15).build())
+                    .addCustomAction(PlaybackState.CustomAction.Builder(FORWARD, "Forward 15 seconds", R.drawable.ic_forward_15).build())
                     .setActions(
                         PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or
                             PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT,
@@ -271,7 +283,8 @@ class PlaybackService : Service() {
             .setOnlyAlertOnce(true)
             .addAction(button(R.drawable.ic_replay_15, "Back 15 seconds", REWIND, 1))
             .addAction(button(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, if (playing) "Pause" else "Play", action, 0))
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1))
+            .addAction(button(R.drawable.ic_forward_15, "Forward 15 seconds", FORWARD, 2))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }
 
@@ -289,5 +302,6 @@ class PlaybackService : Service() {
         const val PLAY = "com.screenplay.PLAY"
         const val PAUSE = "com.screenplay.PAUSE"
         const val REWIND = "com.screenplay.REWIND"
+        const val FORWARD = "com.screenplay.FORWARD"
     }
 }
