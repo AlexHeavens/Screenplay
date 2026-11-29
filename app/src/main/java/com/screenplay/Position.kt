@@ -24,6 +24,12 @@ object Played {
         if (positionMs == null || segments.isEmpty()) 0L else segments[Timeline.indexAt(segments, positionMs)].start
 }
 
+/** How far "back" goes before it snaps to a paragraph start. */
+const val REWIND_MS = 15_000L
+
+/** Where "back 15 s" from [positionMs] lands: the start of the paragraph that holds the moment [REWIND_MS] earlier, or 0. */
+fun rewoundTo(segments: List<Segment>, positionMs: Long): Long = Played.resumeAt(segments, (positionMs - REWIND_MS).coerceAtLeast(0L))
+
 /**
  * Writes the listening place once per paragraph, as it starts to play or is moved to while paused, and "finished" when the end is reached.
  * [write] gets the book id, the position and whether the book is finished; it runs wherever [tick] does, so call it off the main thread.
