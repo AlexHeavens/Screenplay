@@ -74,13 +74,48 @@ download_feed() {
             --write-out '%{http_code}' "$feed") || status=000
         [ "$status" = 200 ] && return 0
         if [ "$attempt" -ge 4 ]; then
-            echo "Project Gutenberg's feed is unavailable (HTTP $status from $feed after $attempt attempts); the published catalogue is left as it is." >&2
+            report_outage "$status" "$attempt"
             return 1
         fi
         echo "feed download failed (HTTP $status), attempt $attempt of 4; retrying in ${delay}s" >&2
         sleep "$delay"
         attempt=$((attempt + 1)) delay=$((delay * 2))
     done
+}
+
+# A view of Gutenberg from outside GitHub's network, to tell a site outage from a block on this runner: the Wayback Machine's newest
+# capture of gutenberg.org in the last 3 days (it captures the site several times a day). Prints "<UTC time> <HTTP status>", or
+# nothing when there is no capture or Wayback does not answer (it rate-limits with 429).
+wayback_capture() {
+    curl --silent --fail --globoff --max-time 30 --user-agent "$agent" \
+        "https://web.archive.org/cdx/search/cdx?url=gutenberg.org/&from=$(date --utc --date '3 days ago' +%Y%m%d%H%M%S)&fl=timestamp,statuscode&filter=statuscode:[0-9]{3}&limit=-1" \
+        | awk 'NF == 2 { print substr($1, 1, 4) "-" substr($1, 5, 2) "-" substr($1, 7, 2) " " substr($1, 9, 2) ":" substr($1, 11, 2), $2 }' \
+        || true
+}
+
+# Says whether the outage is confirmed by the second view, and on GitHub marks the run with an error annotation titled with the verdict
+# (shown on the run page and its summary), so a failed run says at a glance whether Gutenberg is down.
+report_outage() {
+    local capture title verdict message
+    capture=$(wayback_capture)
+    case "${capture##* }" in
+        5??)
+            title="Project Gutenberg is down (verified)"
+            verdict="the Wayback Machine also got HTTP ${capture##* } from gutenberg.org at ${capture% *} UTC, so the site is down" ;;
+        "")
+            title="Project Gutenberg feed unavailable (not verified)"
+            verdict="not verified: the Wayback Machine has no capture of gutenberg.org from the last 3 days, or did not answer" ;;
+        *)
+            title="Project Gutenberg feed unavailable (not verified)"
+            verdict="not verified: the Wayback Machine got HTTP ${capture##* } from gutenberg.org at ${capture% *} UTC, so the site may be up and refusing this runner" ;;
+    esac
+    message="Project Gutenberg's feed is unavailable (HTTP $1 from $feed after $2 attempts); $verdict. The published catalogue is left as it is."
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error title=$title::$message"
+        printf '## %s\n\n%s\n' "$title" "$message" >> "$GITHUB_STEP_SUMMARY"
+    else
+        echo "$title: $message" >&2
+    fi
 }
 download_feed
 modified=$(awk 'tolower($1) == "last-modified:" { sub(/^[^:]*: */, ""); sub(/\r$/, ""); print }' "$work/headers" | tail --lines 1)
