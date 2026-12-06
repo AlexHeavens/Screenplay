@@ -38,7 +38,16 @@ if [ -n "$latest" ] && [[ "$latest" > "$cached_date" ]]; then
     base="$dumps/ol_dump_$latest/ol_dump_%s_$latest.txt.gz"
     stream() { python3 -I scripts/fetch-ranges.py "$(printf "$base" "$1")" | gzip --decompress --stdout; }
     curl --silent --show-error --fail --location --user-agent "$agent" --output "$work/ratings.txt.gz" "$(printf "$base" ratings)"
-    stream editions | grep --fixed-strings '"project_gutenberg"' | cut --fields 1,2,5 > "$work/editions.txt"
+    # grep exits 1 with no message when nothing matches. That happens when Open Library publishes a dump before its editions file is
+    # complete (the 2026-11-30 dump first held a 275 MB editions file with no Gutenberg edition), so name that case in the log.
+    stream editions | grep --fixed-strings '"project_gutenberg"' | cut --fields 1,2,5 > "$work/editions.txt" || {
+        status=("${PIPESTATUS[@]}")
+        if [ "${status[0]}" = 0 ] && [ "${status[1]}" = 1 ]; then
+            echo "the $latest editions dump ($(printf "$base" editions)) has no Project Gutenberg edition, so it is incomplete;" \
+                "the published catalogue is left as it is and the next run tries again" >&2
+        fi
+        exit 1
+    }
     python3 -I scripts/build-ratings.py work-keys "$work/ratings.txt.gz" "$work/work-keys.txt"
     # awk compares the whole key field, so /works/OL1W never matches /works/OL1W2.
     stream works | cut --fields 1,2,5 | awk -F '\t' 'NR == FNR { keep[$1]; next } $2 in keep' "$work/work-keys.txt" - > "$work/works.txt"
