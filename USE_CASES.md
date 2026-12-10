@@ -1,4 +1,6 @@
-# Use cases
+# Screenplay use cases
+
+What Screenplay must keep doing for its user. A change that drops or breaks one needs the user's say-so.
 
 This document lists what Screenplay lets a listener do, one behaviour at a time. A parent entry (`UC-12`) states a goal. Its children (`UC-12a`, `UC-12b`) are the variations and the error cases of that goal. Each entry has an id, a goal in the listener's words, the behaviour in a few lines, and the tests that prove it.
 
@@ -2707,7 +2709,7 @@ Tests:
 
 ## Unsupported or known limits
 
-These are things the app does not do, or does less well than a listener might expect. Each is stated from the code or from [docs/ocr-analysis.md](ocr-analysis.md).
+These are things the app does not do, or does less well than a listener might expect. Each is stated from the code or from [docs/ocr-analysis.md](docs/ocr-analysis.md).
 
 - **A PDF with a text layer is still read with OCR.** The app does not use the text layer. This is slow (about 14 s per page on the emulator, not measured on a phone), and the analysis recommends a fast path.
 - **Only Latin script is read.** The ML Kit recogniser does not read Cyrillic or Greek. A Russian page loses 100% of its words.

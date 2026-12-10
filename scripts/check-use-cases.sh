@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keeps docs/use-cases.md honest: every test it names must still exist, and every use case needs a `Tests:` line.
+# Keeps USE_CASES.md honest: every test it names must still exist, and every use case needs a `Tests:` line.
 # A test is `Class.method`, found as `fun method` in a file that declares `class Class` under app/src/test or app/src/androidTest.
 # An id is `UC-12` (a `###` heading) or `UC-12a` (a `####` heading under it). A parent with children is a group and needs no `Tests:` line.
 # It also warns, without failing, about every `@Test` that no use case names, so new tests do not slip in unlinked.
@@ -9,7 +9,7 @@ set -o errexit -o nounset -o pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 
-document=docs/use-cases.md
+document=USE_CASES.md
 [ -f "$document" ] || { echo "check-use-cases: $document not found" >&2; exit 2; }
 
 # Every Class.method the test sources declare. A file with several classes offers each of its methods under each class.
