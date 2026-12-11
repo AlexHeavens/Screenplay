@@ -116,7 +116,7 @@ object QueueDownload {
         val client = Gutenberg.client(ctx)
         Gutenberg.probe(client.userAgent, maxAgeMs = PROBE_MAX_AGE_MS)
         // The row says so from the moment a try is made, also while it waits out the back-off or another fetch, so a retry never looks like nothing happening.
-        activeProgress.update { it + (id to DownloadProgress(0, -1, attempt)) }
+        activeProgress.update { startingTry(it, id, attempt) }
         try {
             delay(client.backoffMs())
             one.withLock {
@@ -132,6 +132,13 @@ object QueueDownload {
             activeProgress.update { it - id }
         }
     }
+
+    /**
+     * [progress] with a "no bytes yet" entry for [id]'s new try. Kept as it is when bytes have arrived: the prefetch and the book's own turn
+     * can both be at the same book, and the second to start must not wipe what the first has shown (the throttle would not send it again).
+     */
+    internal fun startingTry(progress: Map<String, DownloadProgress>, id: String, attempt: Int): Map<String, DownloadProgress> =
+        if ((progress[id]?.received ?: 0) > 0) progress else progress + (id to DownloadProgress(0, -1, attempt))
 
     /** Tries of one fetch for a transient failure, the first included; the client's back-off (2 s, then 4 s) spaces them. */
     const val ATTEMPTS = 3
