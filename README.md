@@ -53,7 +53,7 @@ The e2e tests use the real app, OCR, AAC encoder, player and share intent. Only 
 
 ## Use cases
 
-[docs/use-cases.md](docs/use-cases.md) lists what the app lets a listener do, each use case linked to the tests that prove it, with the gaps listed at the end. `scripts/check-use-cases.sh` fails when a named test no longer exists or a use case id repeats, and `./gradlew testDebugUnitTest` runs it.
+[USE_CASES.md](USE_CASES.md) lists what the app lets a listener do, each use case linked to the tests that prove it, with the gaps listed at the end. `scripts/check-use-cases.sh` fails when a named test no longer exists or a use case id repeats, and `./gradlew testDebugUnitTest` runs it.
 
 ## Licence
 

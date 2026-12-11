@@ -2,7 +2,7 @@
 
 Some data outlives the app version that wrote it: the catalogue file the app downloads, the per-book files in the library and the saved options.
 Each has a machine-checked spec, so a change that would strand old data fails before it ships. Behaviour the reader sees stays in
-[use-cases.md](use-cases.md) and the UI tests; this page covers data formats only.
+[USE_CASES.md](../USE_CASES.md) and the UI tests; this page covers data formats only.
 
 ## Layout
 

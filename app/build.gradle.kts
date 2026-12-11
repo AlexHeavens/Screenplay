@@ -100,11 +100,11 @@ val fetchSherpa by tasks.registering {
 }
 tasks.named("preBuild") { dependsOn(fetchSherpa) }
 
-// Fails the unit tests when docs/use-cases.md names a test that no longer exists, so the document cannot rot.
+// Fails the unit tests when USE_CASES.md names a test that no longer exists, so the document cannot rot.
 val checkUseCases by tasks.registering(Exec::class) {
     workingDir = rootDir
     commandLine("bash", "scripts/check-use-cases.sh")
-    inputs.file(rootDir.resolve("docs/use-cases.md"))
+    inputs.file(rootDir.resolve("USE_CASES.md"))
     inputs.dir("src/test")
     inputs.dir("src/androidTest")
     outputs.upToDateWhen { true }
