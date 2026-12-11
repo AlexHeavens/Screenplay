@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkManager
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -127,6 +128,21 @@ class FindBooksUiTest {
         Gutenberg.client = null
         Catalogue.reset()
         scenario?.close()
+        stopImportWorker()
+    }
+
+    /**
+     * A test that queues a book leaves its worker running. The worker reads [Engines.httpGet] when it runs, so one that outlives
+     * its test would make its requests through the next test's fake and show up in that test's [requests].
+     */
+    private fun stopImportWorker() {
+        val work = WorkManager.getInstance(ctx)
+        work.cancelUniqueWork("import-queue").result.get()
+        val deadline = System.currentTimeMillis() + 10_000
+        while (work.getWorkInfosForUniqueWork("import-queue").get().any { !it.state.isFinished }) {
+            check(System.currentTimeMillis() < deadline) { "the import worker did not stop" }
+            Thread.sleep(50)
+        }
     }
 
     private val listRequests get() = requests.count { it == Catalogue.URL }
