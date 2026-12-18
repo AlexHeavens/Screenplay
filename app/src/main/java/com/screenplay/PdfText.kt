@@ -10,7 +10,6 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -41,7 +40,7 @@ object PdfText {
      * Recognises one rendered page, blocking this thread. If ML Kit's task never completes, the book would wait for ever,
      * so this throws [java.util.concurrent.TimeoutException] instead and the book fails with a reason.
      */
-    fun recognise(recognizer: TextRecognizer, bitmap: Bitmap): Text =
+    fun recognise(recognizer: TextRecognizer, bitmap: Bitmap): com.google.mlkit.vision.text.Text =
         Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)), PAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
     /** Every page's paragraphs, cleaned and with paragraphs cut by a page break joined. */
