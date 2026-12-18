@@ -8,8 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +36,7 @@ object PageSurvey {
                             bitmap.eraseColor(Color.WHITE)
                             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             page.close()
-                            val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                            val text = PdfText.recognise(recognizer, bitmap)
                             OcrPage(n, h, text.textBlocks.map { b ->
                                 b.lines.mapNotNull { l -> l.boundingBox?.let { OcrLine(it.top, it.bottom, l.text, it.left) } }
                             }.filter { it.isNotEmpty() })
