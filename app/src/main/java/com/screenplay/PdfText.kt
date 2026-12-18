@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -30,6 +32,16 @@ import java.util.concurrent.atomic.AtomicInteger
 object PdfText {
     private const val WIDTH = 1600
     private val PARALLEL = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
+
+    /** A page takes about ten seconds on a slow emulator; a page with no answer after this long is taken as a stalled recogniser. */
+    private const val PAGE_TIMEOUT_SECONDS = 120L
+
+    /**
+     * Recognises one rendered page, blocking this thread. If ML Kit's task never completes, the book would wait for ever,
+     * so this throws [java.util.concurrent.TimeoutException] instead and the book fails with a reason.
+     */
+    fun recognise(recognizer: TextRecognizer, bitmap: Bitmap): com.google.mlkit.vision.text.Text =
+        Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)), PAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
     /** Every page's paragraphs, cleaned and with paragraphs cut by a page break joined. */
     suspend fun read(pdf: File, onPage: (done: Int, total: Int) -> Unit): List<String> = Text.fromOcr(ocr(pdf, onPage))
@@ -74,7 +86,7 @@ object PdfText {
                                         try {
                                             Engines.beforeRecognise(p, total)
                                             Engines.recognisePage?.let { return@async it(p).let { text -> (if (footnotes) Footnotes.split(text) else PageText(text)).copy(lines = text) } }
-                                            val text = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                                            val text = recognise(recognizer, bitmap)
                                             val blocks = text.textBlocks.map { block ->
                                                 block.lines.mapNotNull { l -> l.boundingBox?.let { OcrLine(it.top, it.bottom, l.text, it.left) } }
                                             }.filter { it.isNotEmpty() }
