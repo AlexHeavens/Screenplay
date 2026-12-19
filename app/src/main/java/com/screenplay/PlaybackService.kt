@@ -124,7 +124,13 @@ object MediaControl {
         // A summary track's position is no place in the book.
         if (p is SummaryPlaylist) return
         val playing = p.playing; val position = p.position; val duration = p.duration
-        saveScope.launch { runCatching { saver.tick(now.id, playing, position, duration, p is Player) } }
+        saveScope.launch {
+            try {
+                saver.tick(now.id, playing, position, duration, p is Player)
+            } catch (e: Exception) {
+                android.util.Log.w("Playback", "could not save the position", e)
+            }
+        }
     }
 
     /** Called by the service's ticker: when the sleep timer runs out the speech fades and pauses, keeping the position. */
