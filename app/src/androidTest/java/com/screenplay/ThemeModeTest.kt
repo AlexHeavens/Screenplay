@@ -36,7 +36,8 @@ class ThemeModeTest {
     private var scenario: ActivityScenario<MainActivity>? = null
 
     private fun shell(cmd: String) {
-        FileInputStream(inst.uiAutomation.executeShellCommand(cmd).fileDescriptor).use { it.readBytes() }
+        // Read to the end only to wait for the command to finish; the output itself is not needed.
+        val _ = FileInputStream(inst.uiAutomation.executeShellCommand(cmd).fileDescriptor).use { it.readBytes() }
     }
 
     @Before fun setUp() {
