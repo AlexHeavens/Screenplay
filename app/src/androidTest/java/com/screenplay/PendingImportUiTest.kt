@@ -43,6 +43,10 @@ class PendingImportUiTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     private var scenario: ActivityScenario<MainActivity>? = null
+    // Released after every test, pass or fail: a held page left behind keeps the import queue's lock, so no book after it would ever be made.
+    private val latches = mutableListOf<CountDownLatch>()
+
+    private fun latch() = CountDownLatch(1).also { latches += it }
 
     @Before
     fun freshInstall() {
@@ -54,6 +58,7 @@ class PendingImportUiTest {
 
     @After
     fun restore() {
+        latches.forEach { it.countDown() }
         Engines.beforeCopy = {}
         Engines.beforeRecognise = { _, _ -> }
         Engines.recognisePage = null
@@ -79,8 +84,8 @@ class PendingImportUiTest {
         val file = File(ctx.cacheDir, "picked-local.pdf").also { f -> assets.open("ocr/varieties-preface.pdf").use { i -> f.outputStream().use { i.copyTo(it) } } }
         val pages = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
-        val copying = CountDownLatch(1)
-        val release = CountDownLatch(1)
+        val copying = latch()
+        val release = latch()
         Engines.beforeCopy = { copying.countDown(); release.await() }
 
         pick(file)
@@ -126,11 +131,11 @@ class PendingImportUiTest {
         val pages = ParcelFileDescriptor.open(files[0], ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
         // The first page is held so the first book stays being made and the second waits behind it.
-        val hold = CountDownLatch(1)
+        val hold = latch()
         Engines.beforeRecognise = { page, _ -> if (page == 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hold.await() } }
         val copies = java.util.concurrent.atomic.AtomicInteger()
-        val copying = CountDownLatch(1)
-        val release = CountDownLatch(1)
+        val copying = latch()
+        val release = latch()
         Engines.beforeCopy = { if (copies.incrementAndGet() == 3) { copying.countDown(); release.await() } }
 
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -142,7 +147,11 @@ class PendingImportUiTest {
             }
             for ((i, n) in names.withIndex()) {
                 compose.onNodeWithTag("import").performClick()
-                if (i < 2) compose.waitUntil(60_000) { Library.books.value.size == i + 1 && exists("book-$n") }
+                if (i < 2) try {
+                    compose.waitUntil(60_000) { Library.books.value.size == i + 1 && exists("book-$n") }
+                } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+                    throw AssertionError("timed out waiting for $n as a book; books are ${Library.books.value.map { "${it.title} ${it.status}" }}, pending ${Library.pending.value.map { "${it.title} ${it.step}" }}", e)
+                }
             }
         } finally {
             Intents.release()
