@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BookHeaderTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = @Suppress("DEPRECATION") createComposeRule()
 
     @Smoke
     @Test

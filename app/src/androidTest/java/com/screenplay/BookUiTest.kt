@@ -71,7 +71,7 @@ import java.util.zip.ZipInputStream
 @RunWith(AndroidJUnit4::class)
 class BookUiTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null

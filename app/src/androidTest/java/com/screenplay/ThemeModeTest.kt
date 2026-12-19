@@ -30,7 +30,7 @@ import java.io.FileInputStream
 /** The theme choice in the options pane: Light, Dark or Follow system, applied at once and kept. */
 @RunWith(AndroidJUnit4::class)
 class ThemeModeTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private var scenario: ActivityScenario<MainActivity>? = null

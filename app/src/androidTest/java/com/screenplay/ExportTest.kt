@@ -38,7 +38,7 @@ import java.io.RandomAccessFile
 @RunWith(AndroidJUnit4::class)
 class ExportTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null

@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LibraryTitleTest {
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = @Suppress("DEPRECATION") createAndroidComposeRule<MainActivity>()
 
     @Smoke
     @Test
