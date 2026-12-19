@@ -29,7 +29,7 @@ import java.util.Collections
 @RunWith(AndroidJUnit4::class)
 class ChatTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null
