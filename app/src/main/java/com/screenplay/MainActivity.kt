@@ -299,6 +299,8 @@ private fun PendingRow(p: PendingImport, onDismiss: () -> Unit, drag: QueueDrag?
     val dragging = drag?.isDragging(p.key) == true
     val above = drag?.dropLineAbove(p.key)
     Box {
+    // Material3 1.5 deprecates this overload; moving to the new one is a UI change of its own, so this keeps the look for now.
+    @Suppress("DEPRECATION")
     ListItem(
         headlineContent = { Text(p.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
@@ -327,6 +329,8 @@ private fun BookRow(b: Book, label: String, onOpen: (String) -> Unit, onDelete: 
     val dragging = drag?.isDragging(b.id) == true
     val above = drag?.dropLineAbove(b.id)
     Box {
+        // Material3 1.5 deprecates this overload; moving to the new one is a UI change of its own, so this keeps the look for now.
+        @Suppress("DEPRECATION")
         ListItem(
             headlineContent = { Text(b.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             overlineContent = if (b.author.isEmpty()) null else ({ Text(b.author, Modifier.testTag("author-${b.title}")) }),
@@ -815,6 +819,8 @@ fun Reader(id: String, onBack: () -> Unit) {
                             drawLine(readGrey, Offset(0f, size.height / 2), Offset(size.width * read, size.height / 2), strokeWidth = size.height)
                             drawLine(speechGrey, Offset(0f, size.height / 2), Offset(size.width * speech, size.height / 2), strokeWidth = size.height)
                         }
+                        // Material3 1.5 deprecates this overload; moving to the new one is a UI change of its own, so this keeps the look for now.
+                        @Suppress("DEPRECATION")
                         Slider(
                             value = (speech * player.position / duration).coerceIn(0f, 1f),
                             onValueChange = { if (speech > 0f) player.seek((it / speech * duration).toLong().coerceIn(0L, player.duration)) },
@@ -823,7 +829,7 @@ fun Reader(id: String, onBack: () -> Unit) {
                             modifier = Modifier.testTag("seek"),
                         )
                     }
-                } else Slider(
+                } else @Suppress("DEPRECATION") Slider(
                     value = player.position.toFloat(),
                     onValueChange = { player.seek(it.toLong()) },
                     valueRange = 0f..player.duration.toFloat().coerceAtLeast(1f),
