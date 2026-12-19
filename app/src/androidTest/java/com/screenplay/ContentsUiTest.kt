@@ -54,8 +54,7 @@ class ContentsUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         spoken.clear()
         Engines.synthesizer = { Recording(spoken) }
         Engines.recognisePage = { index -> pages[index] }

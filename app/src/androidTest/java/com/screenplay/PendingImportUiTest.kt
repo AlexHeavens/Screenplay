@@ -46,8 +46,7 @@ class PendingImportUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer(msPerWord = 40) }
         Engines.surveyPages = { emptyList() }
@@ -80,8 +79,8 @@ class PendingImportUiTest {
         val file = File(ctx.cacheDir, "picked-local.pdf").also { f -> assets.open("ocr/varieties-preface.pdf").use { i -> f.outputStream().use { i.copyTo(it) } } }
         val pages = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
-        val copying = CountDownLatch(1)
-        val release = CountDownLatch(1)
+        val copying = TestStateCleaner.latch()
+        val release = TestStateCleaner.latch()
         Engines.beforeCopy = { copying.countDown(); release.await() }
 
         pick(file)
@@ -89,7 +88,8 @@ class PendingImportUiTest {
         assertTrue(copying.await(30, java.util.concurrent.TimeUnit.SECONDS))
         compose.waitUntil(30_000) { exists("stage-text-DOWNLOAD-picked-local") }
         assertTrue("under Importing", exists("section-importing"))
-        assertTrue("the file is a row, not yet a book", exists("pending-picked-local") && Library.books.value.isEmpty())
+        assertTrue("the file is a row", exists("pending-picked-local"))
+        assertEquals("not yet a book", emptyList<String>(), Library.books.value.map { it.id })
         assertEquals("Saving file", text("stage-text-DOWNLOAD-picked-local"))
         assertTrue("reading is next", exists("stage-READ-picked-local"))
 
@@ -126,11 +126,11 @@ class PendingImportUiTest {
         val pages = ParcelFileDescriptor.open(files[0], ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
         // The first page is held so the first book stays being made and the second waits behind it.
-        val hold = CountDownLatch(1)
+        val hold = TestStateCleaner.latch()
         Engines.beforeRecognise = { page, _ -> if (page == 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hold.await() } }
         val copies = java.util.concurrent.atomic.AtomicInteger()
-        val copying = CountDownLatch(1)
-        val release = CountDownLatch(1)
+        val copying = TestStateCleaner.latch()
+        val release = TestStateCleaner.latch()
         Engines.beforeCopy = { if (copies.incrementAndGet() == 3) { copying.countDown(); release.await() } }
 
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -142,7 +142,11 @@ class PendingImportUiTest {
             }
             for ((i, n) in names.withIndex()) {
                 compose.onNodeWithTag("import").performClick()
-                if (i < 2) compose.waitUntil(60_000) { Library.books.value.size == i + 1 && exists("book-$n") }
+                if (i < 2) try {
+                    compose.waitUntil(60_000) { Library.books.value.size == i + 1 && exists("book-$n") }
+                } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+                    throw AssertionError("timed out waiting for $n as a book; books are ${Library.books.value.map { "${it.title} ${it.status}" }}, pending ${Library.pending.value.map { "${it.title} ${it.step}" }}", e)
+                }
             }
         } finally {
             Intents.release()

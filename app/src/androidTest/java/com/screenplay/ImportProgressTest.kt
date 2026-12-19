@@ -42,8 +42,7 @@ class ImportProgressTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer() }
     }
@@ -70,8 +69,8 @@ class ImportProgressTest {
         assertTrue("the fixture needs more than one page", last > 0)
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", last + 1)
         Engines.surveyPages = { emptyList() }
-        val firstPage = CompletableDeferred<Unit>()
-        val lastPage = CompletableDeferred<Unit>()
+        val firstPage = TestStateCleaner.gate()
+        val lastPage = TestStateCleaner.gate()
         Engines.beforeRecognise = { page, _ ->
             if (page == 0) firstPage.await()
             if (page == last) lastPage.await()

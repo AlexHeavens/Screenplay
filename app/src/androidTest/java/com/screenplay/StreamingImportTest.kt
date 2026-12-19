@@ -47,8 +47,7 @@ class StreamingImportTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer() }
     }
@@ -77,7 +76,7 @@ class StreamingImportTest {
     private fun waitUntil(what: String, timeout: Long = 120_000, condition: () -> Boolean) {
         val end = System.currentTimeMillis() + timeout
         while (!condition()) {
-            assertTrue("timed out waiting for $what; book is ${Library.books.value.singleOrNull()}", System.currentTimeMillis() < end)
+            assertTrue("timed out waiting for $what; books are ${Library.books.value.map { "${it.id} ${it.status}" }}", System.currentTimeMillis() < end)
             Thread.sleep(100)
         }
     }
@@ -87,8 +86,8 @@ class StreamingImportTest {
         val pdf = fixture("varieties-preface")
         val last = pageCount(pdf) - 1
         assertTrue("the fixture needs more than one page", last > 0)
-        val lastPageReached = CompletableDeferred<Unit>()
-        val letLastPageThrough = CompletableDeferred<Unit>()
+        val lastPageReached = TestStateCleaner.gate()
+        val letLastPageThrough = TestStateCleaner.gate()
         Engines.beforeRecognise = { page, _ ->
             if (page == last) { lastPageReached.complete(Unit); letLastPageThrough.await() }
         }
@@ -129,7 +128,7 @@ class StreamingImportTest {
     @Test
     fun textThatIsReadButNotYetSpokenShowsInTheReader() {
         val pdf = fixture("varieties-preface")
-        val gate = CompletableDeferred<Unit>()
+        val gate = TestStateCleaner.gate()
         val calls = java.util.concurrent.atomic.AtomicInteger()
         Engines.synthesizer = {
             val fake = FakeSynthesizer()
@@ -162,7 +161,7 @@ class StreamingImportTest {
     @Test
     fun theScrollBarReachesTextThatIsReadButNotYetSpoken() {
         val pdf = fixture("varieties-preface")
-        val gate = CompletableDeferred<Unit>()
+        val gate = TestStateCleaner.gate()
         val calls = java.util.concurrent.atomic.AtomicInteger()
         Engines.synthesizer = {
             val fake = FakeSynthesizer()
@@ -206,8 +205,7 @@ class StreamingImportTest {
     @Test
     fun aFinishedBookHasTheSameTranscriptAndAudioAsReadingTheWholeBookFirst() {
         for (name in listOf("varieties-preface", "gibbon")) {
-            File(ctx.filesDir, "books").deleteRecursively()
-            Library.refresh(ctx)
+            TestStateCleaner.wipeBooks(ctx)
             val pdf = fixture(name)
             Library.import(ctx, FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", pdf))
             waitUntil("$name finished") { Library.books.value.singleOrNull()?.status.let { it == Status.READY || it == Status.FAILED } }

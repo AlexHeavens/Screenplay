@@ -58,8 +58,7 @@ class SummaryTest {
 
     @Before
     fun setUp() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PIPER).save(ctx)
         SummarySettings().save(ctx)
         Engines.prepareNeural = { _, _, _ -> }
@@ -169,7 +168,7 @@ class SummaryTest {
         Engines.recognisePage = { page -> (if (page == 0) listOf("Chapter One") else emptyList()) + text(page) }
         Engines.surveyPages = { emptyList() }
         SummarySettings(enabled = true, audio = true).save(ctx)
-        val held = CompletableDeferred<Unit>()
+        val held = TestStateCleaner.gate()
         Engines.beforeRecognise = { page, _ -> if (page == last) held.await() }
         try {
             scenario = ActivityScenario.launch(
@@ -207,7 +206,7 @@ class SummaryTest {
 
     @Test
     fun turningTheSummariesOnDownloadsTheModelAndShowsItsProgressAndAFailure() {
-        val release = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
         var fail = false
         Engines.prepareSummaryModel = { _, progress ->
             progress(0.4f)

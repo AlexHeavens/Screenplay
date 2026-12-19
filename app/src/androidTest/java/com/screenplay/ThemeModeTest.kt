@@ -51,8 +51,9 @@ class ThemeModeTest {
         ctx.getSharedPreferences("settings", 0).edit().clear().commit()
     }
 
+    // A night-mode change recreates the activity: between the old one and the new one there is no Compose hierarchy to read, which throws.
     private fun expect(scheme: String) = compose.waitUntil(10_000) {
-        compose.onAllNodesWithTag("theme-$scheme").fetchSemanticsNodes().isNotEmpty()
+        try { compose.onAllNodesWithTag("theme-$scheme").fetchSemanticsNodes().isNotEmpty() } catch (_: IllegalStateException) { false }
     }
 
     private fun pick(mode: ThemeMode) {
