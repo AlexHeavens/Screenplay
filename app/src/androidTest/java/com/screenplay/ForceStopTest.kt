@@ -36,7 +36,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class ForceStopTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val phase = InstrumentationRegistry.getArguments().getString("phase")

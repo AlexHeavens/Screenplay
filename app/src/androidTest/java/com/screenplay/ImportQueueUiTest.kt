@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class ImportQueueUiTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private companion object {
         /** No test here plays a book, so its fake speech is short: the speaking stage encodes a tenth of the default audio. */

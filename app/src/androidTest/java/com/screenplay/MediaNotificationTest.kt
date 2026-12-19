@@ -39,7 +39,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class MediaNotificationTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val nm = ctx.getSystemService(NotificationManager::class.java)
