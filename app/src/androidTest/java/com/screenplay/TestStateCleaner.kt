@@ -9,7 +9,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import org.junit.runner.Description
 import org.junit.runner.notification.RunListener
+import kotlinx.coroutines.CompletableDeferred
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
 
 /**
  * Clears what one test leaves behind in the app's process before the next starts, so every test is independent of run order:
@@ -19,11 +22,26 @@ import java.io.File
  */
 class TestStateCleaner : RunListener() {
     override fun testStarted(description: Description) {
+        openGates()
         stopImportWorker()
         Library.pending.value.forEach { Library.finish(it.key) }
     }
 
+    override fun testFinished(description: Description) = openGates()
+
     companion object {
+        private val gates = ConcurrentLinkedQueue<() -> Unit>()
+
+        /**
+         * A latch or a deferred a test holds a step of the app on. Every one is opened when the test ends, pass or fail: a step left held keeps
+         * whatever it holds (the import queue's lock, a worker), so every test after it would wait on it until the run times out.
+         */
+        fun latch() = CountDownLatch(1).also { l -> gates += { l.countDown() } }
+
+        fun gate() = CompletableDeferred<Unit>().also { d -> gates += { d.complete(Unit) } }
+
+        private fun openGates() { while (true) (gates.poll() ?: break)() }
+
         /**
          * Deletes every book and reloads the shelf. A worker stopped by the previous test can still be finishing a step, and its last
          * progress write could recreate a book's `meta.json` part-way through the delete. [Library.update] holds the [Library] lock while it

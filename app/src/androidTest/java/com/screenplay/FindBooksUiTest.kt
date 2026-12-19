@@ -448,7 +448,7 @@ class FindBooksUiTest {
         val secondLink = "https://www.gutenberg.org/ebooks/77.epub3.images"
         val inner = Engines.httpGet
         val arrived = CopyOnWriteArrayList<String>()
-        val firstMayFinish = CompletableDeferred<Unit>()
+        val firstMayFinish = TestStateCleaner.gate()
         Engines.httpGet = { url, agent, out, onProgress ->
             if (url.endsWith(".epub3.images")) arrived += url
             if (url == firstLink) firstMayFinish.await()
@@ -540,7 +540,7 @@ class FindBooksUiTest {
 
     /** Speech is held, so the first book stays "being made" until the returned gate is opened. */
     private fun holdSpeech(): CompletableDeferred<Unit> {
-        val speechMayGo = CompletableDeferred<Unit>()
+        val speechMayGo = TestStateCleaner.gate()
         Engines.synthesizer = {
             val real = FakeSynthesizer()
             object : Synthesizer {
@@ -580,8 +580,8 @@ class FindBooksUiTest {
 
     @Smoke @Test
     fun aBookDownloadedOnItsOwnTurnShowsItsProgressOnItsResultAndItsRowAndThenCarriesOn() {
-        val midPoint = CompletableDeferred<Unit>()
-        val mayFinish = CompletableDeferred<Unit>()
+        val midPoint = TestStateCleaner.gate()
+        val mayFinish = TestStateCleaner.gate()
         slowDownload(epubLink, listOf(1_000_000L to 4_000_000L, 2_000_000L to 4_000_000L), midPoint, mayFinish)
 
         openFindBooks()
@@ -602,8 +602,8 @@ class FindBooksUiTest {
 
     @Test
     fun aBookDownloadedAheadShowsItsProgressWhileTheBookBeingMadeShowsNoneAndReturnsToQueued() {
-        val midPoint = CompletableDeferred<Unit>()
-        val mayFinish = CompletableDeferred<Unit>()
+        val midPoint = TestStateCleaner.gate()
+        val mayFinish = TestStateCleaner.gate()
         slowDownload("https://www.gutenberg.org/ebooks/77.epub3.images", listOf(1_000_000L to 4_000_000L, 2_000_000L to 4_000_000L), midPoint, mayFinish)
         val speechMayGo = holdSpeech()
 
@@ -629,8 +629,8 @@ class FindBooksUiTest {
 
     @Test
     fun aDownloadOfUnknownLengthShowsAnIndeterminateBarAndTheBytesSoFar() {
-        val midPoint = CompletableDeferred<Unit>()
-        val mayFinish = CompletableDeferred<Unit>()
+        val midPoint = TestStateCleaner.gate()
+        val mayFinish = TestStateCleaner.gate()
         slowDownload(epubLink, listOf(1_048_576L to -1L), midPoint, mayFinish)
 
         openFindBooks()

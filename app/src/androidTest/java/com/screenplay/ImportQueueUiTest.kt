@@ -133,9 +133,9 @@ class ImportQueueUiTest {
     @Smoke @Test
     fun booksAreMadeOneAtATimeAndAQueuedBookCanBeDraggedUp() {
         val names = listOf("queue-one", "queue-two", "queue-three")
-        val release = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
         // Speech stops after a few sentences, so a book stays part-spoken while the test reorders it.
-        val speechHold = CompletableDeferred<Unit>()
+        val speechHold = TestStateCleaner.gate()
         val spoken = AtomicInteger()
         Engines.synthesizer = {
             val inner = FakeSynthesizer(msPerWord = QUICK_SPEECH_MS)
@@ -243,7 +243,7 @@ class ImportQueueUiTest {
     @Test
     fun aBookDroppedFirstIsListedFirstAtOnceWhileTheMoveIsStillBeingSaved() {
         val names = listOf("lag-one", "lag-two", "lag-three")
-        val release = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
         importQueued(names, release)
         // Saving the move takes 1.5 s: a shelf that waits for the disk, or for the running book to stop, cannot show the new order in under one.
         val savingDone = AtomicBoolean()
@@ -269,9 +269,9 @@ class ImportQueueUiTest {
     @Test
     fun aBookStoppedByAMoveCarriesOnAtItsStageAndNeverGoesThroughReadingAgain() {
         val names = listOf("keep-one", "keep-two")
-        val release = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
         // Speech stops after a few sentences, so the book stays in its speaking stage while the test moves things.
-        val speechHold = CompletableDeferred<Unit>()
+        val speechHold = TestStateCleaner.gate()
         val spoken = AtomicInteger()
         Engines.synthesizer = {
             val inner = FakeSynthesizer(msPerWord = QUICK_SPEECH_MS)
@@ -325,9 +325,9 @@ class ImportQueueUiTest {
     @Test
     fun theNotificationNamesTheBookAndItsStageAndPausesAndResumesItThroughTheRealWorker() {
         val names = listOf("note-one", "note-two")
-        val release = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
         // Speech stops after a few sentences, so the book stays in its speaking stage while the test presses the buttons.
-        val speechHold = CompletableDeferred<Unit>()
+        val speechHold = TestStateCleaner.gate()
         val spoken = AtomicInteger()
         Engines.synthesizer = {
             val inner = FakeSynthesizer(msPerWord = QUICK_SPEECH_MS)
@@ -380,8 +380,8 @@ class ImportQueueUiTest {
     @Test
     fun theHomeScreenPauseAndResumeShareTheNotificationsPausedState() {
         val names = listOf("home-one", "home-two")
-        val release = CompletableDeferred<Unit>()
-        val speechHold = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
+        val speechHold = TestStateCleaner.gate()
         val spoken = AtomicInteger()
         Engines.synthesizer = {
             val inner = FakeSynthesizer(msPerWord = QUICK_SPEECH_MS)
@@ -422,8 +422,8 @@ class ImportQueueUiTest {
     @Test
     fun aSpeakingBookMovedBackInTheQueueKeepsShowingItsSpeakingStage() {
         val names = listOf("stage-one", "stage-two")
-        val release = CompletableDeferred<Unit>()
-        val speechHold = CompletableDeferred<Unit>()
+        val release = TestStateCleaner.gate()
+        val speechHold = TestStateCleaner.gate()
         val spoken = AtomicInteger()
         Engines.synthesizer = {
             val inner = FakeSynthesizer()

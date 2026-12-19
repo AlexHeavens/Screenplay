@@ -74,7 +74,7 @@ class JumpToPositionUiTest {
         val pages = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
         Engines.surveyPages = { emptyList() }
-        val gate = CompletableDeferred<Unit>()
+        val gate = TestStateCleaner.gate()
         val reached = Collections.synchronizedList(ArrayList<String>())
         Engines.synthesizer = {
             val fake = FakeSynthesizer()

@@ -86,8 +86,8 @@ class StreamingImportTest {
         val pdf = fixture("varieties-preface")
         val last = pageCount(pdf) - 1
         assertTrue("the fixture needs more than one page", last > 0)
-        val lastPageReached = CompletableDeferred<Unit>()
-        val letLastPageThrough = CompletableDeferred<Unit>()
+        val lastPageReached = TestStateCleaner.gate()
+        val letLastPageThrough = TestStateCleaner.gate()
         Engines.beforeRecognise = { page, _ ->
             if (page == last) { lastPageReached.complete(Unit); letLastPageThrough.await() }
         }
@@ -128,7 +128,7 @@ class StreamingImportTest {
     @Test
     fun textThatIsReadButNotYetSpokenShowsInTheReader() {
         val pdf = fixture("varieties-preface")
-        val gate = CompletableDeferred<Unit>()
+        val gate = TestStateCleaner.gate()
         val calls = java.util.concurrent.atomic.AtomicInteger()
         Engines.synthesizer = {
             val fake = FakeSynthesizer()
@@ -161,7 +161,7 @@ class StreamingImportTest {
     @Test
     fun theScrollBarReachesTextThatIsReadButNotYetSpoken() {
         val pdf = fixture("varieties-preface")
-        val gate = CompletableDeferred<Unit>()
+        val gate = TestStateCleaner.gate()
         val calls = java.util.concurrent.atomic.AtomicInteger()
         Engines.synthesizer = {
             val fake = FakeSynthesizer()

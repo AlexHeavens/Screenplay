@@ -43,10 +43,6 @@ class PendingImportUiTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     private var scenario: ActivityScenario<MainActivity>? = null
-    // Released after every test, pass or fail: a held page left behind keeps the import queue's lock, so no book after it would ever be made.
-    private val latches = mutableListOf<CountDownLatch>()
-
-    private fun latch() = CountDownLatch(1).also { latches += it }
 
     @Before
     fun freshInstall() {
@@ -58,7 +54,6 @@ class PendingImportUiTest {
 
     @After
     fun restore() {
-        latches.forEach { it.countDown() }
         Engines.beforeCopy = {}
         Engines.beforeRecognise = { _, _ -> }
         Engines.recognisePage = null
@@ -84,8 +79,8 @@ class PendingImportUiTest {
         val file = File(ctx.cacheDir, "picked-local.pdf").also { f -> assets.open("ocr/varieties-preface.pdf").use { i -> f.outputStream().use { i.copyTo(it) } } }
         val pages = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
-        val copying = latch()
-        val release = latch()
+        val copying = TestStateCleaner.latch()
+        val release = TestStateCleaner.latch()
         Engines.beforeCopy = { copying.countDown(); release.await() }
 
         pick(file)
@@ -131,11 +126,11 @@ class PendingImportUiTest {
         val pages = ParcelFileDescriptor.open(files[0], ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
         Engines.recognisePage = cannedOcr(assets, "varieties-preface", pages)
         // The first page is held so the first book stays being made and the second waits behind it.
-        val hold = latch()
+        val hold = TestStateCleaner.latch()
         Engines.beforeRecognise = { page, _ -> if (page == 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hold.await() } }
         val copies = java.util.concurrent.atomic.AtomicInteger()
-        val copying = latch()
-        val release = latch()
+        val copying = TestStateCleaner.latch()
+        val release = TestStateCleaner.latch()
         Engines.beforeCopy = { if (copies.incrementAndGet() == 3) { copying.countDown(); release.await() } }
 
         scenario = ActivityScenario.launch(MainActivity::class.java)
