@@ -53,7 +53,7 @@ class ForceStopTest {
     @Smoke @Test
     fun playUntilKilled() {
         assumeTrue(phase == "play")
-        File(ctx.filesDir, "books").deleteRecursively()
+        TestStateCleaner.wipeBooks(ctx)
         expectedFile.delete(); readyFile.delete()
         Library.refresh(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)

@@ -41,8 +41,7 @@ class HighlightUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Engines.synthesizer = { FakeSynthesizer() }
     }
 

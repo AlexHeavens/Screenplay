@@ -21,7 +21,7 @@ class LivePlayerTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
+        TestStateCleaner.wipeBooks(ctx)
     }
 
     @Test

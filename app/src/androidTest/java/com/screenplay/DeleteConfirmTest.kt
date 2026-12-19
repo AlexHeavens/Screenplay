@@ -34,7 +34,7 @@ class DeleteConfirmTest {
 
     @Before
     fun seededBook() {
-        File(ctx.filesDir, "books").deleteRecursively()
+        TestStateCleaner.wipeBooks(ctx)
         val dir = Library.dir(ctx, "seed0001").apply { mkdirs() }
         File(dir, Files.META).writeText(
             JSONObject().put("title", "Doomed Book").put("status", "READY").put("duration", 3000L).put("created", 1L).toString(),
@@ -46,8 +46,7 @@ class DeleteConfirmTest {
     @After
     fun close() {
         scenario?.close()
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
     }
 
     private fun bookShown() = compose.onAllNodesWithTag("book-Doomed Book").fetchSemanticsNodes().isNotEmpty()

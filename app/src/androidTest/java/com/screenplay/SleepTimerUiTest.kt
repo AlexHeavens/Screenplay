@@ -38,8 +38,7 @@ class SleepTimerUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer(msPerWord = 2500) }
         MediaControl.sleep.minuteMs = 1000

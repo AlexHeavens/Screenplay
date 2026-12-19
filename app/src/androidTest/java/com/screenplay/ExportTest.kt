@@ -45,8 +45,7 @@ class ExportTest {
 
     @Before
     fun bookWithThreeChapters() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Engines.synthesizer = { FakeSynthesizer() }
         Engines.recognisePage = {
             listOf("Chapter 1", "The quick brown fox jumps over the lazy dog.", "Pack my box with five dozen liquor jugs.",

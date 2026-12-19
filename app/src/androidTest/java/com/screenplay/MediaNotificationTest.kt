@@ -47,8 +47,7 @@ class MediaNotificationTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         // Slow words make the book longer than one 15 s rewind, so the rewinds can be told from the clamp at the start.
         Engines.synthesizer = { FakeSynthesizer(msPerWord = 2500) }
