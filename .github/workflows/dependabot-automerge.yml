@@ -6,10 +6,15 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   automerge:
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Enable auto-merge
         run: gh pr merge --auto --squash "$PR_URL"

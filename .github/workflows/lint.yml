@@ -39,3 +39,8 @@ jobs:
       - name: mypy
         run: |
           "$RUNNER_TEMP/lint/bin/mypy" --ignore-missing-imports scripts tools
+
+      - name: Check the repo conventions
+        run: |
+          python3 -m unittest scripts/test_check_conventions.py
+          python3 scripts/check-conventions.py .
