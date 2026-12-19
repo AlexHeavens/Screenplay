@@ -58,8 +58,7 @@ class SummaryTest {
 
     @Before
     fun setUp() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PIPER).save(ctx)
         SummarySettings().save(ctx)
         Engines.prepareNeural = { _, _, _ -> }

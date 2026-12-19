@@ -4,10 +4,12 @@
 
 package com.screenplay
 
+import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import org.junit.runner.Description
 import org.junit.runner.notification.RunListener
+import java.io.File
 
 /**
  * Clears what one test leaves behind in the app's process before the next starts, so every test is independent of run order:
@@ -22,6 +24,16 @@ class TestStateCleaner : RunListener() {
     }
 
     companion object {
+        /**
+         * Deletes every book and reloads the shelf. A worker stopped by the previous test can still be finishing a step, and its last
+         * progress write could recreate a book's `meta.json` part-way through the delete. [Library.update] holds the [Library] lock while it
+         * writes, so holding it here makes the wipe whole: a later update finds no book and writes nothing.
+         */
+        fun wipeBooks(ctx: Context) = synchronized(Library) {
+            File(ctx.filesDir, "books").deleteRecursively()
+            Library.refresh(ctx)
+        }
+
         fun stopImportWorker() {
             val work = WorkManager.getInstance(InstrumentationRegistry.getInstrumentation().targetContext)
             work.cancelUniqueWork("import-queue").result.get()

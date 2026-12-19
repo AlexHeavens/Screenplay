@@ -95,7 +95,7 @@ class FindBooksUiTest {
 
     @Before
     fun fakeNetwork() {
-        File(ctx.filesDir, "books").deleteRecursively()
+        TestStateCleaner.wipeBooks(ctx)
         storedList.delete()
         File(ctx.filesDir, Catalogue.FILE + ".new").delete()
         Library.refresh(ctx)

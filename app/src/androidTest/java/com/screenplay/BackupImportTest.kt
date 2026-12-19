@@ -43,7 +43,7 @@ class BackupImportTest {
 
     @Before
     fun seededBook() {
-        File(ctx.filesDir, "books").deleteRecursively()
+        TestStateCleaner.wipeBooks(ctx)
         Fixtures.seedBook(
             ctx, "seed0001", "Seeded",
             listOf(Segment(0, 1500, "First sentence."), Segment(1500, 3000, "Second sentence.")),

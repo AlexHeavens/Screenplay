@@ -46,8 +46,7 @@ class PendingImportUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer(msPerWord = 40) }
         Engines.surveyPages = { emptyList() }
@@ -89,7 +88,8 @@ class PendingImportUiTest {
         assertTrue(copying.await(30, java.util.concurrent.TimeUnit.SECONDS))
         compose.waitUntil(30_000) { exists("stage-text-DOWNLOAD-picked-local") }
         assertTrue("under Importing", exists("section-importing"))
-        assertTrue("the file is a row, not yet a book", exists("pending-picked-local") && Library.books.value.isEmpty())
+        assertTrue("the file is a row", exists("pending-picked-local"))
+        assertEquals("not yet a book", emptyList<String>(), Library.books.value.map { it.id })
         assertEquals("Saving file", text("stage-text-DOWNLOAD-picked-local"))
         assertTrue("reading is next", exists("stage-READ-picked-local"))
 

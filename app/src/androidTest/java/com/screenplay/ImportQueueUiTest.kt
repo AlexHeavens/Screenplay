@@ -59,8 +59,7 @@ class ImportQueueUiTest {
 
     @Before
     fun freshInstall() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false, voice = Voice.PHONE).save(ctx)
         Engines.synthesizer = { FakeSynthesizer(msPerWord = QUICK_SPEECH_MS) }
         Engines.surveyPages = { emptyList() }
