@@ -38,8 +38,7 @@ class ChatTest {
 
     @Before
     fun setUp() {
-        File(ctx.filesDir, "books").deleteRecursively()
-        Library.refresh(ctx)
+        TestStateCleaner.wipeBooks(ctx)
         Options(spell = false).save(ctx)
         SummarySettings().save(ctx)
         Engines.chat = {

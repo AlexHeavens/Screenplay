@@ -42,6 +42,9 @@ class TestStateCleaner : RunListener() {
 
         private fun openGates() { while (true) (gates.poll() ?: break)() }
 
+        /** Deletes a scratch tree that is not the books folder. The static rule bans a bare `deleteRecursively` in tests, so each use is deliberate. */
+        fun delete(dir: File) = dir.deleteRecursively()
+
         /**
          * Deletes every book and reloads the shelf. A worker stopped by the previous test can still be finishing a step, and its last
          * progress write could recreate a book's `meta.json` part-way through the delete. [Library.update] holds the [Library] lock while it

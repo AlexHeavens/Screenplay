@@ -453,7 +453,7 @@ class ImportQueueUiTest {
     @Test
     fun aMoveThatCannotBeSavedPutsTheOldOrderBackAndSaysWhy() {
         val names = listOf("fail-one", "fail-two", "fail-three")
-        importQueued(names, CompletableDeferred())
+        importQueued(names, TestStateCleaner.gate())
         Engines.beforeMoveWrite = { throw java.io.IOException("disk full") }
         try {
             dropOnRowOf("fail-three", "fail-one")

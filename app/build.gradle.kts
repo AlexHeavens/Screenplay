@@ -7,6 +7,7 @@ import java.net.URI
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("dev.detekt")
 }
 
 fun git(vararg args: String): String? = try {
@@ -18,6 +19,14 @@ fun git(vararg args: String): String? = try {
 fun gitCommit(): String {
     val head = git("rev-parse", "HEAD")?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: return "unknown"
     return if (git("status", "--porcelain", "--untracked-files=no") != null) "$head-dirty" else head
+}
+
+// Static checks on the device tests only: the rules in detekt.yml keep the test-state conventions from being
+// bypassed. Every other rule is off, so the main code is not judged by it.
+detekt {
+    config.setFrom(file("detekt.yml"))
+    buildUponDefaultConfig = false
+    ignoreFailures = false
 }
 
 kotlin {
