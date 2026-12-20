@@ -1,0 +1,13 @@
+# Detekt, for the device tests only. Each rule bans a call that bypasses TestStateCleaner, which owns shared test state.
+# A rule here fails the build; add the call's owner to its `excludes`, never a suppression in a test.
+style:
+  ForbiddenMethodCall:
+    active: true
+    excludes: ['**/TestStateCleaner.kt']
+    methods:
+      - value: 'java.util.concurrent.CountDownLatch.<init>'
+        reason: 'Use TestStateCleaner.latch(): it opens the latch when the test ends, so a failed test cannot hold the import queue shut.'
+      - value: 'kotlinx.coroutines.CompletableDeferred'
+        reason: 'Use TestStateCleaner.gate(): it opens the gate when the test ends, so a failed test cannot hold the import queue shut.'
+      - value: 'kotlin.io.deleteRecursively'
+        reason: 'Use TestStateCleaner.wipeBooks(ctx): it holds the lock the import writers hold, so a stopping worker cannot write mid-wipe.'

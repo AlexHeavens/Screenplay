@@ -34,7 +34,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: { cache-read-only: "${{ github.ref != 'refs/heads/main' }}" }
       - id: build
-        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug
+        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug compileDebugAndroidTestKotlin detektDebugAndroidTest
       # TEMPORARY: harvest the Android Lint findings and a baseline, then remove this step and the upload below.
       - if: failure()
         run: ./gradlew --stacktrace updateLintBaseline || true
