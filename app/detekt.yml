@@ -10,4 +10,4 @@ style:
       - value: 'kotlinx.coroutines.CompletableDeferred'
         reason: 'Use TestStateCleaner.gate(): it opens the gate when the test ends, so a failed test cannot hold the import queue shut.'
       - value: 'kotlin.io.deleteRecursively'
-        reason: 'Use TestStateCleaner.wipeBooks(ctx): it holds the lock the import writers hold, so a stopping worker cannot write mid-wipe.'
+        reason: 'Use TestStateCleaner.wipeBooks(ctx) for books, or TestStateCleaner.delete(dir) for scratch: wipeBooks holds the lock the import writers hold, so a stopping worker cannot write mid-wipe.'

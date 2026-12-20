@@ -63,7 +63,7 @@ class RealNeuralVoiceTest {
     fun twoDownloadsAtOnceLeaveOneWorkingVoice(): Unit = runBlocking {
         // Only with `-e neuralDownload true`: it removes the downloaded model and fetches it again.
         assumeTrue("download not requested", InstrumentationRegistry.getArguments().getString("neuralDownload") == "true")
-        File(ctx.filesDir, "voices").deleteRecursively()
+        TestStateCleaner.delete(File(ctx.filesDir, "voices"))
         val first = async(Dispatchers.IO) { NeuralVoice.ensure(ctx, voice) }
         val second = async(Dispatchers.IO) { NeuralVoice.ensure(ctx, voice) }
         first.await(); second.await()
