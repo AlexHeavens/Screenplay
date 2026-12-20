@@ -7,7 +7,7 @@ package com.screenplay
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -29,7 +29,7 @@ import java.util.Collections
 @RunWith(AndroidJUnit4::class)
 class ChatTest {
     @get:Rule
-    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
+    val compose = createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null
@@ -68,13 +68,21 @@ class ChatTest {
         compose.onNodeWithTag("ask").performClick()
     }
 
+    /** Which of the chat sheet's nodes exist now, so a timeout says what the screen held. */
+    private fun shown() = listOf("chat-panel", "chat-input", "chat-send", "chat-stop", "chat-blocked", "chat-failure", "chat-turn-0", "chat-answer-0")
+        .filter { runCatching { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false) }
+
     @Test
     fun aQuestionIsAnsweredFromThePassagesThatMatchIt() {
         Fixtures.seedSpokenBook(ctx, sentences = listOf("Chapter One", "The ministry guided industry.", "Weather was mild.", "Chapter Two", "Banks lent at low rates."))
         openBook()
         compose.onNodeWithTag("chat-input").performTextInput("What did the ministry do?")
         compose.onNodeWithTag("chat-send").performClick()
-        compose.waitUntil(30_000) { compose.onAllNodesWithTag("chat-answer-0").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithTag("chat-send").fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(30_000) { compose.onAllNodesWithTag("chat-answer-0").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithTag("chat-send").fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("no finished answer; the sheet shows: ${shown()}; prompts asked: ${prompts.size}; books: ${Library.books.value.map { it.title to it.status }}", e)
+        }
         compose.onNodeWithTag("chat-answer-0").assert(hasText("It says two things."))
         compose.onNodeWithTag("chat-question-0").assert(hasText("What did the ministry do?"))
         assertEquals(1, prompts.size)
