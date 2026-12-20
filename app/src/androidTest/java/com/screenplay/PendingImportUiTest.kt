@@ -85,7 +85,7 @@ class PendingImportUiTest {
 
         pick(file)
         // Held while the file is being saved: no book yet, but the row is there with its stage and status.
-        assertTrue(copying.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        compose.waitUntil(30_000) { copying.count == 0L }
         compose.waitUntil(30_000) { exists("stage-text-DOWNLOAD-picked-local") }
         assertTrue("under Importing", exists("section-importing"))
         assertTrue("the file is a row", exists("pending-picked-local"))
@@ -151,7 +151,7 @@ class PendingImportUiTest {
         } finally {
             Intents.release()
         }
-        assertTrue(copying.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        compose.waitUntil(30_000) { copying.count == 0L }
         compose.waitUntil(30_000) { exists("drag-handle-drag-c") && Library.books.value.count { it.status == Status.READING } == 1 }
         assertTrue("the file is last, behind both books", top("book-drag-b") < top("pending-drag-c"))
 
