@@ -11,7 +11,7 @@ import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -38,7 +38,7 @@ import java.io.RandomAccessFile
 @RunWith(AndroidJUnit4::class)
 class ExportTest {
     @get:Rule
-    val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
+    val compose = createEmptyComposeRule()
 
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null

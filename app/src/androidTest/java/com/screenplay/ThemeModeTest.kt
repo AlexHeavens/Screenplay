@@ -8,7 +8,7 @@ import android.content.Intent
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -30,7 +30,7 @@ import java.io.FileInputStream
 /** The theme choice in the options pane: Light, Dark or Follow system, applied at once and kept. */
 @RunWith(AndroidJUnit4::class)
 class ThemeModeTest {
-    @get:Rule val compose = @Suppress("DEPRECATION") createEmptyComposeRule()
+    @get:Rule val compose = createEmptyComposeRule()
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private var scenario: ActivityScenario<MainActivity>? = null
