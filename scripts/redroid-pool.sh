@@ -37,7 +37,7 @@ case "${1:-}" in
     "$0" serials ;;
   watch)
     # Stops the pool once no run has held any device lock for the idle limit.
-    while docker ps --format '{{.Names}}' | grep -qE '^rd[0-9]+$'; do
+    while grep -qE '^rd[0-9]+$' < <(docker ps --format '{{.Names}}'); do
       sleep 60
       busy=
       for f in "$state"/run-127.0.0.1_*.lock; do [ -e "$f" ] && ! flock --nonblock "$f" true 2>/dev/null && busy=1; done

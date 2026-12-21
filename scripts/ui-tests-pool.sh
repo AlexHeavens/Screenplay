@@ -44,7 +44,7 @@ force_stop() {
   $adb -s "$s" shell run-as com.screenplay ls files/force-stop-ready >/dev/null 2>&1 || { cat "$log"; rc=1; }
   $adb -s "$s" shell am force-stop com.screenplay
   wait $play_pid
-  instrument "$s" -e class com.screenplay.ForceStopTest -e phase check | grep -q '^OK (' || rc=1
+  grep -q '^OK (' < <(instrument "$s" -e class com.screenplay.ForceStopTest -e phase check) || rc=1
   return $rc
 }
 

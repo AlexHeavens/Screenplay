@@ -30,7 +30,7 @@ case "${1:-ensure}" in
   ensure)
     exec 8>"$state/start.lock"; flock 8
     if ! online; then
-      if ! "$sdk/emulator/emulator" -list-avds | grep -qx "$avd"; then
+      if ! grep -qx "$avd" < <("$sdk/emulator/emulator" -list-avds); then
         echo no | "$sdk"/cmdline-tools/latest/bin/avdmanager create avd --name $avd --device pixel_6 \
           --package "system-images;android-34;aosp_atd;x86_64" >&2
       fi
