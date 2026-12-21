@@ -86,7 +86,7 @@ class ThemeModeTest {
             // The sheet opens half-height, below which the chips are off screen and the capture fails: open it fully, then scroll them into view.
             compose.onNodeWithTag("settings-panel").performTouchInput { swipeUp() }
             compose.waitForIdle()
-            runCatching { compose.onNodeWithTag("theme-${mode.name}").performScrollTo() }
+            try { compose.onNodeWithTag("theme-${mode.name}").performScrollTo() } catch (_: AssertionError) {}
             compose.waitForIdle()
             val bmp = compose.onNodeWithTag("theme-${mode.name}").captureToImage().asAndroidBitmap()
             // Just inside the left edge, at mid height: fill, clear of the label and the rounded corners.
