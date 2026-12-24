@@ -4,6 +4,10 @@
 
 package com.screenplay
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.Composable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -305,5 +309,15 @@ class PlaybackService : Service() {
         const val PAUSE = "com.screenplay.PAUSE"
         const val REWIND = "com.screenplay.REWIND"
         const val FORWARD = "com.screenplay.FORWARD"
+    }
+}
+
+/** Asks to post notifications, on the first call ever: see [MediaControl.askOnce]. */
+@Composable
+fun rememberNotificationAsk(): () -> Unit {
+    val ctx = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    return {
+        if (android.os.Build.VERSION.SDK_INT >= 33) MediaControl.askOnce(ctx) { permission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
     }
 }

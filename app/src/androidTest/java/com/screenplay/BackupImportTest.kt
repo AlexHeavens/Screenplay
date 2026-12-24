@@ -7,7 +7,6 @@ package com.screenplay
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
-import androidx.core.content.IntentCompat
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.assertTextEquals
@@ -17,10 +16,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
+import androidx.core.content.FileProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkManager
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -44,6 +45,7 @@ class BackupImportTest {
     @Before
     fun seededBook() {
         TestStateCleaner.wipeBooks(ctx)
+        WorkManager.getInstance(ctx).pruneWork().result.get() // An earlier export's "Backup saved" would pass for this one's.
         Fixtures.seedBook(
             ctx, "seed0001", "Seeded",
             listOf(Segment(0, 1500, "First sentence."), Segment(1500, 3000, "Second sentence.")),
@@ -101,7 +103,7 @@ class BackupImportTest {
     fun refusesAZipThatIsNotABackupAndSaysSo() {
         val bogus = File(ctx.cacheDir, "backup/bogus.zip").apply { parentFile!!.mkdirs() }
         java.util.zip.ZipOutputStream(bogus.outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("readme.txt")); it.write(1); it.closeEntry() }
-        pick(androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", bogus))
+        pick(FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", bogus))
         waitForText("Not an audiobook backup")
         assertEquals(1, Library.books.value.size)
     }
@@ -112,29 +114,41 @@ class BackupImportTest {
         compose.waitUntil(30_000) { Library.books.value.size == 2 }
         assertEquals(2, Library.books.value.size)
 
-        Intents.init()
-        val shared = try {
-            Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null))
-            compose.onNodeWithTag("settings").performClick()
-            // The panel is taller than the sheet's first height: the export button is at its foot.
-            compose.onNodeWithTag("settings-panel").performTouchInput { swipeUp() }
-            compose.onNodeWithTag("export-backup").performScrollTo().performClick()
-            compose.waitUntil(30_000) { Intents.getIntents().any { it.action == Intent.ACTION_CHOOSER } }
-            val chooser = Intents.getIntents().first { it.action == Intent.ACTION_CHOOSER }
-            val share = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
-            IntentCompat.getParcelableExtra(share, Intent.EXTRA_STREAM, android.net.Uri::class.java)!!
-        } finally {
-            Intents.release()
-        }
+        val saved = File(ctx.cacheDir, "backup/saved.zip").apply { parentFile!!.mkdirs(); delete() }
+        val target = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", saved)
+        exportTo(target)
+        waitForText("Backup saved")
         val entryNames = ArrayList<String>()
-        ctx.contentResolver.openInputStream(shared)!!.use { input ->
+        ctx.contentResolver.openInputStream(target)!!.use { input ->
             java.util.zip.ZipInputStream(input).use { z -> generateSequence { z.nextEntry }.forEach { entryNames += it.name } }
         }
         assertEquals("one backup per book", 2, entryNames.size)
         assertEquals(listOf(true, true), entryNames.map { it.endsWith(".zip") })
 
-        pick(shared)
+        scenario!!.recreate() // Closes the settings sheet, which covers the shelf.
+        pick(target)
         compose.waitUntil(30_000) { Library.books.value.size == 4 }
         assertEquals(4, Library.books.value.count { it.title == "Seeded" })
+    }
+
+    @Smoke @Test
+    fun saysWhyAnExportCouldNotBeWritten() {
+        exportTo(android.net.Uri.parse("content://${ctx.packageName}.nowhere/backup.zip"))
+        waitForText("Could not export the backup")
+    }
+
+    /** Presses Export backup in the settings and answers the "Save to" picker with [target]. */
+    private fun exportTo(target: android.net.Uri) {
+        Intents.init()
+        try {
+            Intents.intending(hasAction(Intent.ACTION_CREATE_DOCUMENT)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(target)))
+            compose.onNodeWithTag("settings").performClick()
+            // The panel is taller than the sheet's first height: the export button is at its foot.
+            compose.onNodeWithTag("settings-panel").performTouchInput { swipeUp() }
+            compose.onNodeWithTag("export-backup").performScrollTo().performClick()
+            compose.waitUntil(30_000) { Intents.getIntents().any { it.action == Intent.ACTION_CREATE_DOCUMENT } }
+        } finally {
+            Intents.release()
+        }
     }
 }

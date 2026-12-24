@@ -2267,12 +2267,15 @@ Unchecked: a full disk during a restore.
 
 Goal: move all my books to a new phone.
 
-- Export backup in the settings makes one zip of every book. Import on the shelf restores every book in it.
+- Export backup in the settings asks where to save, then writes one zip of every book there. Import on the shelf restores every book in it.
+- While it writes, the settings and a notification show a progress bar. It goes on when the app is left, and a notification says when it ends.
+- A zip that cannot be written is deleted where the storage allows, and the settings say why.
 
 Tests:
 - `BackupImportTest.exportsTheWholeLibraryFromTheSettingsAndImportsItBack`
+- `BackupImportTest.saysWhyAnExportCouldNotBeWritten`
 
-Unchecked: a library large enough to matter, in size and time.
+Unchecked: a library large enough to matter, in size and time; the progress bar and notifications.
 
 #### UC-37a A library zip is told from a book zip by its first entry
 

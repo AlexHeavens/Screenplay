@@ -14,7 +14,9 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
+import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -22,7 +24,7 @@ import java.util.zip.ZipOutputStream
 /** The zip cannot be restored; the message is shown to the user as it is. */
 class BackupException(message: String) : Exception(message)
 
-/** One zip of the PDF, audio, transcript, notes, highlights, chapter summaries and details, handed to whatever app the user picks in the share sheet. */
+/** One zip of the PDF, audio, transcript, notes, highlights, chapter summaries and details, for one book (shared through the share sheet) or the whole library (saved by [LibraryExport]). */
 object Backup {
     internal val entries = listOf(Files.PDF, Files.EPUB, Files.AUDIO, Files.TRANSCRIPT, Files.NOTES, Files.PARAGRAPH_NOTES, Files.HIGHLIGHTS, Files.FOOTNOTES, Files.SUMMARIES, Files.META)
     private val required = listOf(Files.AUDIO, Files.TRANSCRIPT)
@@ -32,43 +34,54 @@ object Backup {
     private fun fileSafe(title: String) = title.replace(Regex("[^\\w .-]"), "_")
 
     private fun zipFile(ctx: Context, id: String, out: File): File {
-        val dir = Library.dir(ctx, id)
         out.parentFile!!.mkdirs()
-        ZipOutputStream(out.outputStream().buffered()).use { z ->
-            val clips = dir.list { _, name -> Files.isSummaryAudio(name) }.orEmpty().sorted()
-            for (name in entries + clips) {
-                val f = File(dir, name)
-                if (!f.exists()) continue
-                z.putNextEntry(ZipEntry(name))
-                f.inputStream().use { it.copyTo(z) }
-                z.closeEntry()
-            }
-        }
+        ZipOutputStream(out.outputStream().buffered()).use { z -> bookFiles(Library.dir(ctx, id)).forEach { z.put(it) } }
         return out
     }
 
-    /**
-     * One zip holding the single-book backup of every finished book, so [restore] brings the whole library back. A book
-     * still being made has no audio to back up and is left out.
-     */
-    fun zipLibrary(ctx: Context): Uri {
-        val out = File(ctx.cacheDir, "backup/Screenplay library.zip")
-        out.parentFile!!.mkdirs()
-        val scratch = File(ctx.cacheDir, "backup/library-${UUID.randomUUID()}").apply { mkdirs() }
-        try {
-            ZipOutputStream(out.outputStream().buffered()).use { library ->
-                for ((position, book) in Library.books.value.filter { it.status == Status.READY }.withIndex()) {
-                    // The position keeps two books with one title apart.
-                    val bookZip = zipFile(ctx, book.id, File(scratch, "${position + 1} ${fileSafe(book.title)}.zip"))
-                    library.putNextEntry(ZipEntry(bookZip.name))
-                    bookZip.inputStream().use { it.copyTo(library) }
-                    library.closeEntry()
-                }
+    private fun bookFiles(dir: File): List<File> {
+        val clips = dir.list { _, name -> Files.isSummaryAudio(name) }.orEmpty().sorted()
+        return (entries + clips).map { File(dir, it) }.filter { it.exists() }
+    }
+
+    private fun ZipOutputStream.put(file: File, onBytes: (Int) -> Unit = {}) {
+        putNextEntry(ZipEntry(file.name))
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                write(buffer, 0, count)
+                onBytes(count)
             }
-        } finally {
-            scratch.deleteRecursively()
         }
-        return FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", out)
+        closeEntry()
+    }
+
+    /**
+     * Writes to [out] one zip holding the single-book backup of every finished book, so [restore] brings the whole library
+     * back. A book still being made has no audio to back up and is left out. [progress] gets the percentage written.
+     */
+    fun zipLibrary(ctx: Context, out: OutputStream, progress: (Int) -> Unit) {
+        val books = Library.books.value.filter { it.status == Status.READY }.map { it to bookFiles(Library.dir(ctx, it.id)) }
+        val total = books.sumOf { (_, files) -> files.sumOf { it.length() } }.coerceAtLeast(1)
+        var written = 0L
+        ZipOutputStream(out.buffered()).use { library ->
+            library.setLevel(Deflater.NO_COMPRESSION) // Its entries are zips, compressed already.
+            for ((position, pair) in books.withIndex()) {
+                val (book, files) = pair
+                // The position keeps two books with one title apart.
+                library.putNextEntry(ZipEntry("${position + 1} ${fileSafe(book.title)}.zip"))
+                // Zipped straight into the library's entry: finished, not closed, which would close the library too.
+                val inner = ZipOutputStream(library)
+                for (file in files) inner.put(file) { count ->
+                    written += count
+                    progress((written * 100 / total).toInt().coerceAtMost(100))
+                }
+                inner.finish()
+                library.closeEntry()
+            }
+        }
     }
 
     /** What the import picker offers: the book files and the zips this app exports. */
