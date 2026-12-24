@@ -199,16 +199,7 @@ fun Shelf(onOpen: (String) -> Unit, onFind: () -> Unit) {
         DeleteBookDialog(b.title, onConfirm = { toDelete = null; MediaControl.closeIf(b.id); Library.delete(ctx, b.id) }, onDismiss = { toDelete = null })
     }
     if (showSettings) ModalBottomSheet({ showSettings = false }, Modifier.testTag("settings-panel")) {
-        SettingsPanel(
-            options,
-            onExportBackup = {
-                showSettings = false
-                scope.launch {
-                    try { Backup.share(ctx, withContext(Dispatchers.IO) { Backup.zipLibrary(ctx) }) }
-                    catch (e: Exception) { snackbar.showSnackbar("Could not export the backup: ${e.message}") }
-                }
-            },
-        ) { options = it; it.save(ctx); ThemeChoice.mode = it.theme }
+        SettingsPanel(options) { options = it; it.save(ctx); ThemeChoice.mode = it.theme }
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar, Modifier.testTag("snackbar")) },
@@ -456,7 +447,7 @@ fun SwitchRow(label: String, checked: Boolean, tag: String, hint: String? = null
 }
 
 @Composable
-fun SettingsPanel(options: Options, onExportBackup: () -> Unit, set: (Options) -> Unit) {
+fun SettingsPanel(options: Options, set: (Options) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text("Import options", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         SwitchRow("Spell check", options.spell, "opt-spell") { set(options.copy(spell = it)) }
@@ -535,9 +526,7 @@ fun SettingsPanel(options: Options, onExportBackup: () -> Unit, set: (Options) -
         }
         line?.let { Text(it, Modifier.padding(horizontal = 24.dp).testTag("model-status"), style = MaterialTheme.typography.bodySmall) }
         if (summary.enabled) SwitchRow("Speak each summary, in the voice above", summary.audio, "opt-summary-audio") { setSummary(summary.copy(audio = it)) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onExportBackup, Modifier.testTag("export-backup")) { Text("Export backup", maxLines = 1) }
-        }
+        LibraryExport.Section()
         DriveSection()
     }
 }
@@ -604,7 +593,7 @@ fun Reader(id: String, onBack: () -> Unit) {
             else (if (ready) Player(ctx, id) else LivePlayer(ctx, id, rate.coerceAtLeast(1))).also { if (resume[0] > 0) it.seek(resume[0]) }
     }
     // The media notification and session follow the open book; the first playback asks, once, to be allowed to show it.
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val askNotifications = rememberNotificationAsk()
     LaunchedEffect(player, book?.title, book?.author) {
         MediaControl.start(ctx, MediaControl.Now(player, book?.title ?: "", book?.author ?: "", id, playerKey))
     }
@@ -626,7 +615,7 @@ fun Reader(id: String, onBack: () -> Unit) {
         if (!summaryTrack.playing) summaryTrack.toggle()
         listenTo = null
     }
-    LaunchedEffect(player.playing) { if (player.playing) MediaControl.askOnce(ctx) { askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) } }
+    LaunchedEffect(player.playing) { if (player.playing) askNotifications() }
     BackHandler(onBack = onBack)
     LaunchedEffect(player) { while (true) { player.tick(); if (player !is SummaryPlaylist) resume[0] = player.position; delay(100) } }
     if (!ready) LaunchedEffect(id) {
