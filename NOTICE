@@ -30,6 +30,7 @@ Libraries built into the app (Gradle dependencies)
   sherpa-onnx 1.13.8 (k2-fsa) and ONNX Runtime: Apache-2.0 and MIT. Fetched by the `fetchSherpa` task, not stored in this repository.
   Apache Commons Compress, AndroidX (Core, Activity, Lifecycle, Compose, WorkManager): Apache-2.0.
   Google ML Kit text recognition 16.0.1: proprietary, Google ML Kit terms, https://developers.google.com/ml-kit/terms
+  Google Play services auth 22.0.0: proprietary, Google APIs terms, https://developers.google.com/terms
 
 Copyleft code inside a built library (unverified, see "Open licensing questions" below)
   espeak-ng: GPL-3.0-or-later, https://github.com/espeak-ng/espeak-ng

@@ -2751,6 +2751,23 @@ These are things the app does not do, or does less well than a listener might ex
 - **Cloud services are not used for speech or OCR.** All of it runs on the phone. A voice that the phone does not have must be downloaded.
 - **A failed book cannot be retried from the shelf.** There is no retry button; delete the book and import it again.
 
+### UC-57 Keep a backup in Google Drive
+
+Goal: not lose my books and notes with my phone.
+
+- "Sign in with Google" in the settings connects Drive. The app can see only the files it made. Books, notes, highlights and settings then go to a "Screenplay" folder daily on Wi-Fi, and on "Back up now".
+- Only finished books are sent, and only files that changed. A book deleted on the phone stays in Drive.
+- "Restore" adds the books that are not on the phone. A book already on the phone is not changed or merged.
+
+Tests:
+- `DriveBackupTest.aSecondBackupSendsOnlyWhatChanged`
+- `DriveBackupTest.aRestoreBringsBackFinishedBooksAndLeavesBooksOnThePhoneAlone`
+- `DriveBackupTest.namesFromDriveNeverBecomePathsOutsideTheBooks`
+- `DriveBackupTest.aFreshPhonesBackupKeepsTheSavedSettings`
+- `DriveRestTest.aRefusedTokenIsDroppedAndTheUploadStillArrives`
+
+Unchecked: sign-in and the real Drive service, which need a Google account.
+
 ## Gaps
 
 Entries with no test, and why:

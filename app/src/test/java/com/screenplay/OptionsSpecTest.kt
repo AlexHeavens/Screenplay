@@ -63,7 +63,8 @@ class OptionsSpecTest {
 
     /** The guard against silent drift: a key read or written in the sources with no schema entry fails here. */
     @Test fun everyKeyInTheSourcesIsInTheSchema() {
-        val sources = File(root, "app/src/main").walkTopDown().filter { it.extension == "kt" && "SharedPreferences" in it.readText() }.toList()
+        val otherPreferences = "DriveSync.kt" // Its keys live in the "drive" preferences, not in "settings".
+        val sources = File(root, "app/src/main").walkTopDown().filter { it.extension == "kt" && it.name != otherPreferences && "SharedPreferences" in it.readText() }.toList()
         assertTrue("no source mentions SharedPreferences", sources.isNotEmpty())
         val access = Regex("""\.(?:get|put)(?:String|StringSet|Int|Long|Float|Boolean)\(\s*"([^"]+)"|\.remove\(\s*"([^"]+)"\)|\bconst val \w*KEY\w* = "([^"]+)"""")
         val keys = sources.flatMap { f -> access.findAll(f.readText()).map { m -> m.groupValues.drop(1).first { it.isNotEmpty() } to f.name } }

@@ -538,6 +538,7 @@ fun SettingsPanel(options: Options, onExportBackup: () -> Unit, set: (Options) -
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onExportBackup, Modifier.testTag("export-backup")) { Text("Export backup", maxLines = 1) }
         }
+        DriveSection()
     }
 }
 

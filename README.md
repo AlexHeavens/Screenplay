@@ -7,7 +7,7 @@ Screenplay is an Android app that turns a PDF into an audiobook with a synchroni
 - **Listen**: the current sentence is highlighted and scrolled into view. Tap a sentence to jump to it.
 - **Notes**: "Add note" pins text to the current position; it shows under its sentence.
 - **Catalogue**: search a stored copy of the Project Gutenberg catalogue, refreshed daily, with no network needed after the first download (by title, author, genre and popularity) and add a book to the import queue as an EPUB. Gutenberg texts are public domain in the US only, and the app is not endorsed by Project Gutenberg. See [docs/gutenberg.md](docs/gutenberg.md) for the rules the feature follows and what to check before publishing.
-- **Back up**: one zip of the PDF, audio, transcript and notes, sent with `ACTION_SEND`.
+- **Back up**: one zip of the PDF, audio, transcript and notes, sent with `ACTION_SEND`; or, after "Sign in with Google", a daily copy of the library in your Google Drive. The Drive backup needs an OAuth client (below).
 
 Not built: background playback with lock-screen controls, restoring from a backup.
 
@@ -29,6 +29,10 @@ Prerequisites: JDK 21, the Android SDK (`local.properties` holds `sdk.dir`) and 
 scripts/install-gitleaks.sh      # the pre-commit hook needs gitleaks
 git config core.hooksPath .githooks
 ```
+
+## Google Drive sign-in
+
+Google accepts the sign-in only from a registered app. In a Google Cloud project, enable the Google Drive API, set up the OAuth consent screen with the scope `drive.file` and yourself as a test user, then create an OAuth client of type Android with the package `com.screenplay` and the SHA-1 of the key that signs your build. No key or secret goes into this repository.
 
 ## Tests
 
