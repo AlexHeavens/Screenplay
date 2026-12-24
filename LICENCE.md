@@ -31,6 +31,7 @@ Why MPL-2.0:
 | Apache Commons Compress | Apache-2.0 | Compatible. Used to unpack the voice archives. | *Unverified* |
 | AndroidX Core, Activity, Lifecycle, Compose, WorkManager | Apache-2.0 | Compatible. | *Unverified* |
 | Google ML Kit text recognition 16.0.1 | Proprietary, Google ML Kit terms | It is not part of this repository and the MPL allows linking to it. The terms forbid reverse engineering and ask the app owner to tell users about Google's processing of metrics data. They do not forbid use in an open-source app. | Terms page read. See the open question below. |
+| Google Play services auth 22.0.0 | Proprietary, Android SDK and Google APIs terms | Google sign-in for the optional Drive backup. The MPL allows linking to it. It adds to the open question below. | *Unverified* |
 | JUnit 4 and `org.json` (tests only) | EPL-1.0 and the JSON licence | Used only to run tests. They are not shipped in the app. | *Unverified* |
 | Gradle wrapper, Android Gradle Plugin, Kotlin | Apache-2.0 | Build tools only. | *Unverified* |
 
@@ -68,11 +69,11 @@ This repository holds no binaries, so the source is not affected. A built APK wo
 
 - MPL-2.0 code from this project,
 - GPL-3.0-or-later espeak-ng code. The native library in the sherpa-onnx AAR contains strings such as `phondata` and `mbrola`, which shows that the espeak-ng engine is compiled in,
-- the proprietary ML Kit libraries.
+- the proprietary ML Kit and Google Play services libraries.
 
 GPL-3.0 does not allow a proprietary library in the same combined work. **Do not publish an APK until this is resolved.** The options are:
 
-1. Replace ML Kit with an open-source OCR engine such as Tesseract (Apache-2.0).
+1. Replace ML Kit with an open-source OCR engine such as Tesseract (Apache-2.0), and drop the Drive sign-in library or move it to a separate build.
 2. Keep ML Kit and use only the phone's own voice, with no sherpa-onnx.
 3. Ask a lawyer whether the dynamic loading of ML Kit changes the result.
 

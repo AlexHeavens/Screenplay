@@ -137,6 +137,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // Bundled model: OCR runs offline and needs no Google Play services.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Google sign-in for the Drive backup. Proprietary: see LICENCE.md.
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("com.google.mediapipe:tasks-genai:0.10.35")
 
     testImplementation("junit:junit:4.13.2")
