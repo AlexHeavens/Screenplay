@@ -120,7 +120,7 @@ jobs:
           ./gradlew --stacktrace pixel6Api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       # A hung test logs nothing, so dump the app's threads while it is still alive. SIGQUIT writes the dump to
-      # /data/anr, which only root can read; dump first, because restarting adbd as root can stop the app.
+      # /data/anr. A bug report is the way to read it without root: `adb root` reboots this emulator.
       - name: Thread dump
         if: failure()
         run: |
@@ -128,8 +128,8 @@ jobs:
           if pid=$(timeout 30 "$adb" shell pidof com.screenplay); then
             timeout 30 "$adb" shell run-as com.screenplay kill -3 "$pid" || true
             sleep 10
-            timeout 30 "$adb" root && timeout 60 "$adb" wait-for-device || true
-            timeout 60 "$adb" pull /data/anr "$RUNNER_TEMP/diag/anr" || true
+            timeout 300 "$adb" bugreport "$RUNNER_TEMP/bugreport.zip" || true
+            unzip -j "$RUNNER_TEMP/bugreport.zip" 'FS/data/anr/*' -d "$RUNNER_TEMP/diag/anr" || true
           else
             echo 'com.screenplay is not running; no thread dump'
           fi
