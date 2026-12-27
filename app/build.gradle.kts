@@ -126,7 +126,7 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.28.0")
     // Reads the book list ("Catalogue"), which is xz compressed: 1.7 MB smaller than gzip for the same rows.
     implementation("org.tukaani:xz:1.13")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
