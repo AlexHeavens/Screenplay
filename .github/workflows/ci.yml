@@ -115,11 +115,12 @@ jobs:
             >> "$RUNNER_TEMP/diag/logcat.txt"; sleep 2; done' > /dev/null 2>&1 &
       # A step limit below the job limit makes a hung run fail this step, so the steps after it still run.
       - name: Device tests
-        timeout-minutes: 8 # TEMPORARY: force a timeout to prove the thread dump
+        timeout-minutes: 30
         run: >
           ./gradlew --stacktrace pixel6Api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-      # A hung test logs nothing. A bug report holds every process's thread stacks, taken while the app is still alive.
+      # A hung test logs nothing. After a timeout the emulator is still up, and
+      # a bug report holds every process's thread stacks.
       - name: Bug report
         if: failure()
         run: timeout 300 "$ANDROID_HOME/platform-tools/adb" bugreport "$RUNNER_TEMP/diag/bugreport.zip" || true
