@@ -115,10 +115,24 @@ jobs:
             >> "$RUNNER_TEMP/diag/logcat.txt"; sleep 2; done' > /dev/null 2>&1 &
       # A step limit below the job limit makes a hung run fail this step, so the steps after it still run.
       - name: Device tests
-        timeout-minutes: 30
+        timeout-minutes: 8 # TEMPORARY: force a timeout to prove the thread dump
         run: >
           ./gradlew --stacktrace pixel6Api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # A hung test logs nothing, so dump the app's threads while it is still alive. SIGQUIT writes the dump to
+      # /data/anr, which only root can read; dump first, because restarting adbd as root can stop the app.
+      - name: Thread dump
+        if: failure()
+        run: |
+          adb=$ANDROID_HOME/platform-tools/adb
+          if pid=$(timeout 30 "$adb" shell pidof com.screenplay); then
+            timeout 30 "$adb" shell run-as com.screenplay kill -3 "$pid" || true
+            sleep 10
+            timeout 30 "$adb" root && timeout 60 "$adb" wait-for-device || true
+            timeout 60 "$adb" pull /data/anr "$RUNNER_TEMP/diag/anr" || true
+          else
+            echo 'com.screenplay is not running; no thread dump'
+          fi
       - name: Device state
         if: always()
         run: |
