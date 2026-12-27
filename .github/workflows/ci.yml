@@ -119,6 +119,11 @@ jobs:
         run: >
           ./gradlew --stacktrace pixel6Api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # A hung test logs nothing. After a timeout the emulator is still up, and
+      # a bug report holds every process's thread stacks.
+      - name: Bug report
+        if: failure()
+        run: timeout 300 "$ANDROID_HOME/platform-tools/adb" bugreport "$RUNNER_TEMP/diag/bugreport.zip" || true
       - name: Device state
         if: always()
         run: |
